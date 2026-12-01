@@ -16,7 +16,7 @@
 <meta name="theme-color" content="#fcfcfd">
 
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{
   --text:#1d1d1f;
   --muted:#8e8e93;
@@ -24,6 +24,8 @@
   --green:#52b85f;
   --green-strong:#20b94b;
   --green-soft:rgba(82,184,95,.13);
+  --card-bg:rgba(255,255,255,.88);
+  --border:rgba(0,0,0,.07);
 }
 html,body{
   height:100%;
@@ -33,7 +35,8 @@ html,body{
   -webkit-font-smoothing:antialiased;
   overflow:hidden;
 }
-button,input{font-family:inherit}
+button,input,select,textarea{font-family:inherit}
+button{touch-action:manipulation;cursor:pointer}
 
 /* ===== HEADER ===== */
 header{
@@ -41,15 +44,17 @@ header{
   height:64px;padding:0 14px;
   display:flex;align-items:center;justify-content:space-between;
   background:transparent;
+  pointer-events:auto;
 }
 .logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:22px;letter-spacing:-.4px}
 .logo-mark{width:40px;height:40px;color:#111;flex-shrink:0}
 .menu-btn{
-  width:36px;height:36px;padding:0;border:none;border-radius:10px;background:transparent;color:var(--text);
-  display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s ease;
+  width:38px;height:38px;padding:0;border:none;border-radius:11px;background:transparent;color:var(--text);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s ease,transform .12s ease;
 }
-.menu-btn:hover{background:rgba(0,0,0,.045)}
-.header-actions{display:flex;align-items:center;gap:10px}
+.menu-btn:hover{background:rgba(0,0,0,.05)}
+.menu-btn:active{transform:scale(.93)}
+.header-actions{display:flex;align-items:center;gap:8px}
 .round-btn{
   width:42px;height:42px;padding:0;border-radius:50%;
   border:1px solid rgba(0,0,0,.07);background:#fff;color:var(--text);
@@ -58,7 +63,14 @@ header{
   transition:transform .15s ease;
 }
 .round-btn:active{transform:scale(.94)}
-.user-badge{font-size:12px;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.6);border:1px solid rgba(0,0,0,.06);color:var(--muted)}
+.user-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:12px;font-weight:600;padding:6px 12px;border-radius:99px;
+  background:rgba(255,255,255,.85);border:1px solid rgba(0,0,0,.07);color:var(--text);
+  cursor:pointer;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  box-shadow:0 2px 8px rgba(0,0,0,.03);
+}
+.user-badge-dot{width:7px;height:7px;border-radius:50%;background:var(--green-strong);flex-shrink:0}
 .network-status{display:none;font-size:11px;color:#b45309;background:#fff7ed;border:1px solid #fed7aa;padding:5px 10px;border-radius:99px}
 body.offline .network-status{display:inline-flex}
 
@@ -120,10 +132,10 @@ body.offline .network-status{display:inline-flex}
 /* ===== CHAT ===== */
 #chatMessages{
   position:absolute;top:64px;bottom:112px;left:50%;transform:translateX(-50%);
-  width:min(100%,820px);z-index:1;overflow-y:auto;overflow-x:hidden;
-  padding:18px 12px 28px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth;
+  width:min(100%,820px);z-index:2;overflow-y:auto;overflow-x:hidden;
+  padding:18px 12px 28px;display:none;flex-direction:column;gap:14px;scroll-behavior:smooth;
 }
-/* Los mensajes nunca se encogen: si hay mucho texto, el chat hace scroll */
+#chatMessages.active{display:flex}
 #chatMessages > *{flex-shrink:0;min-width:0}
 .chat-message{width:fit-content;max-width:100%;font-size:15px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
 
@@ -248,36 +260,104 @@ body.offline .network-status{display:inline-flex}
 .toast{position:fixed;left:50%;bottom:112px;z-index:2000;transform:translate(-50%,18px);padding:10px 15px;border-radius:99px;background:rgba(24,24,27,.9);color:#fff;font-size:13px;max-width:86vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:.22s}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
-/* ===== PANELES (Auth, Planes, Pago, Empresa, Historial) ===== */
-.overlay{position:fixed;inset:0;background:rgba(0,0,0,.3);backdrop-filter:blur(12px);z-index:100;display:none;align-items:flex-end;justify-content:center}
+/* ===== PANELES (Auth, Planes, Pago, Empresa, Historial, Configuración) ===== */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);backdrop-filter:blur(12px);z-index:250;display:none;align-items:flex-end;justify-content:center}
 .overlay.open{display:flex}
-.sheet{width:100%;max-width:640px;max-height:90vh;overflow-y:auto;background:rgba(255,255,255,.92);border-radius:30px 30px 0 0;padding:20px 20px 40px;box-shadow:0 -20px 60px rgba(0,0,0,.12);backdrop-filter:blur(30px);animation:sheetUp .28s ease}
+.sheet{width:100%;max-width:640px;max-height:92vh;overflow-y:auto;background:#f5f5f7;border-radius:30px 30px 0 0;padding:18px 18px 40px;box-shadow:0 -20px 60px rgba(0,0,0,.15);animation:sheetUp .28s ease}
 @keyframes sheetUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
-.sheet-handle{width:40px;height:5px;background:rgba(0,0,0,.12);border-radius:99px;margin:0 auto 18px}
-.sheet h2{font-size:21px;font-weight:800;margin-bottom:4px}
-.sheet .muted,.muted{color:var(--muted);font-size:13px;margin-bottom:16px}
-.info-card{background:rgba(255,255,255,.75);border:1px solid rgba(0,0,0,.05);border-radius:16px;padding:14px;margin-bottom:10px}
+.sheet-handle{width:40px;height:5px;background:rgba(0,0,0,.14);border-radius:99px;margin:0 auto 14px}
+.sheet-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.sheet-close-circle{width:34px;height:34px;border-radius:50%;border:1px solid rgba(0,0,0,.08);background:#fff;color:var(--text);display:grid;place-items:center;font-size:16px;font-weight:700}
+.sheet h2{font-size:20px;font-weight:800;margin-bottom:4px}
+.sheet .muted,.muted{color:var(--muted);font-size:13px;margin-bottom:14px}
+.info-card{background:#fff;border:1px solid rgba(0,0,0,.05);border-radius:16px;padding:14px;margin-bottom:10px}
 .info-card b{display:block;font-size:13px;margin-bottom:3px}
 .info-card span{font-size:13px;color:var(--muted)}
 .team-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
-.person{background:rgba(255,255,255,.8);border:1px solid rgba(0,0,0,.05);border-radius:14px;padding:12px}
+.person{background:#fff;border:1px solid rgba(0,0,0,.05);border-radius:14px;padding:12px}
 .person b{font-size:13px;display:block}
 .person span{font-size:11px;color:var(--muted)}
-.close-btn{width:100%;margin-top:18px;padding:14px;border-radius:16px;border:1px solid rgba(0,0,0,.08);background:linear-gradient(145deg,#fff,#f5f5f7);font-weight:600;font-size:15px;color:var(--text);cursor:pointer}
+.close-btn{width:100%;margin-top:16px;padding:14px;border-radius:16px;border:1px solid rgba(0,0,0,.08);background:#fff;font-weight:600;font-size:15px;color:var(--text);cursor:pointer}
 
+/* ===== PANEL DE CONFIGURACIÓN ESTILO iOS / GROK ===== */
+.cfg-profile-card{
+  display:flex;align-items:center;gap:14px;padding:14px 16px;
+  background:#fff;border-radius:22px;border:1px solid rgba(0,0,0,.05);
+  margin-bottom:18px;cursor:pointer;transition:transform .12s ease;
+}
+.cfg-profile-card:active{transform:scale(.99)}
+.cfg-avatar{
+  width:52px;height:52px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(145deg,#1d1d1f,#3a3a3c);color:#fff;
+  display:grid;place-items:center;font-size:20px;font-weight:800;overflow:hidden;
+}
+.cfg-avatar img{width:100%;height:100%;object-fit:cover}
+.cfg-profile-info{flex:1;min-width:0}
+.cfg-profile-info strong{display:block;font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:-.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cfg-profile-info span{display:block;font-size:13px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cfg-section-label{font-size:12px;font-weight:700;color:#6e6e73;margin:16px 6px 8px;letter-spacing:.2px}
+.cfg-promo-card{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 16px;background:#fff;border-radius:20px;border:1px solid rgba(0,0,0,.05);
+}
+.cfg-promo-left{display:flex;align-items:center;gap:12px;min-width:0}
+.cfg-promo-orb{width:34px;height:34px;border-radius:50%;background:#111;color:#fff;display:grid;place-items:center;flex-shrink:0}
+.cfg-promo-left b{display:block;font-size:14px}
+.cfg-promo-left span{display:block;font-size:12px;color:var(--muted)}
+.cfg-promo-btn{
+  padding:9px 14px;border-radius:99px;border:none;background:#111;color:#fff;
+  font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0;
+}
+.cfg-group{background:#fff;border-radius:20px;border:1px solid rgba(0,0,0,.05);overflow:hidden}
+.cfg-row{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 16px;border:none;background:transparent;color:var(--text);
+  font-size:15px;font-weight:500;text-align:left;
+}
+.cfg-row + .cfg-row{border-top:1px solid rgba(0,0,0,.05)}
+.cfg-row:active{background:rgba(0,0,0,.03)}
+.cfg-row-left{display:flex;align-items:center;gap:12px;min-width:0}
+.cfg-row-ico{width:24px;height:24px;display:grid;place-items:center;color:#3a3a3c;flex-shrink:0}
+.cfg-row-right{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px;flex-shrink:0}
+.cfg-logout-btn{
+  width:100%;margin-top:16px;padding:15px;border-radius:20px;border:1px solid rgba(225,29,72,.15);
+  background:#fff;color:#e11d48;font-size:15px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.cfg-search-wrap{
+  margin-top:14px;position:relative;display:flex;align-items:center;
+  background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:99px;padding:0 14px;height:44px;
+}
+.cfg-search-wrap input{flex:1;border:none;background:transparent;outline:none;font-size:14px;padding-left:8px;color:var(--text)}
+.cfg-version{text-align:center;font-size:11px;color:#9a9aa1;margin-top:14px;letter-spacing:.4px}
+
+/* Interruptor estilo iOS */
+.ios-switch{position:relative;width:48px;height:28px;flex-shrink:0}
+.ios-switch input{opacity:0;width:0;height:0}
+.ios-slider{
+  position:absolute;inset:0;border-radius:99px;background:#e5e5ea;transition:.22s;cursor:pointer;
+}
+.ios-slider::before{
+  content:"";position:absolute;width:24px;height:24px;left:2px;top:2px;border-radius:50%;
+  background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:.22s;
+}
+.ios-switch input:checked + .ios-slider{background:var(--green-strong)}
+.ios-switch input:checked + .ios-slider::before{transform:translateX(20px)}
+
+/* Auth, Planes, Pago */
 .auth-form label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
-.auth-form input{width:100%;padding:13px 14px;border-radius:14px;border:1px solid rgba(0,0,0,.1);background:rgba(255,255,255,.85);font-size:15px;outline:none}
+.auth-form input{width:100%;padding:13px 14px;border-radius:14px;border:1px solid rgba(0,0,0,.1);background:#fff;font-size:15px;outline:none}
 .auth-submit{width:100%;margin-top:14px;padding:14px;border-radius:16px;border:none;background:linear-gradient(145deg,#1d1d1f,#3a3a3c);color:#fff;font-weight:600;font-size:15px;cursor:pointer}
 .auth-switch{text-align:center;margin-top:14px;font-size:13px;color:var(--muted)}
 .auth-switch button{background:none;border:none;color:var(--accent);font-weight:600;cursor:pointer}
 
-.plan-card{background:rgba(255,255,255,.8);border:1px solid rgba(0,0,0,.05);border-radius:18px;padding:18px;margin-bottom:12px}
+.plan-card{background:#fff;border:1px solid rgba(0,0,0,.05);border-radius:18px;padding:18px;margin-bottom:12px}
 .plan-card.popular{border-color:rgba(0,113,227,.25)}
 .plan-card h3{font-size:17px;margin-bottom:4px}
 .plan-price{font-size:26px;font-weight:800;margin:8px 0}
 .plan-card p{font-size:13px;color:var(--muted);margin-bottom:12px}
 .plan-btn{width:100%;padding:12px;border-radius:14px;border:none;background:linear-gradient(145deg,#1d1d1f,#3a3a3c);color:#fff;font-weight:600;cursor:pointer}
-.plan-btn.outline{background:linear-gradient(145deg,#fff,#f5f5f7);color:var(--text);border:1px solid rgba(0,0,0,.1)}
+.plan-btn.outline{background:#f5f5f7;color:var(--text);border:1px solid rgba(0,0,0,.1)}
 
 .pay-methods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
 .pay-method{padding:14px;border-radius:14px;border:1px solid rgba(0,0,0,.1);background:#fff;text-align:center;font-weight:600;font-size:14px;cursor:pointer}
@@ -287,51 +367,68 @@ body.offline .network-status{display:inline-flex}
 .pay-btn{width:100%;margin-top:16px;padding:15px;border-radius:16px;border:none;background:linear-gradient(145deg,#22c55e,#16a34a);color:#fff;font-weight:700;font-size:16px;cursor:pointer}
 .error-box{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:14px;border-radius:14px;font-size:14px;margin-top:14px;display:none;line-height:1.5}
 
-/* Historial */
-.history-item{position:relative;padding:14px;border-radius:16px;background:rgba(255,255,255,.8);border:1px solid rgba(0,0,0,.06);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+/* ===== HISTORIAL AVANZADO ===== */
+.history-group-label{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:12px 6px 6px}
+.history-item{position:relative;padding:11px 12px;border-radius:15px;background:#fff;border:1px solid rgba(0,0,0,.06);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;transition:border-color .15s ease,transform .12s ease}
+.history-item.active-chat{border-color:rgba(32,185,75,.45);background:rgba(32,185,75,.05)}
 .history-item .info{flex:1;min-width:0;cursor:pointer}
-.history-item b{display:block;font-size:14px;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.history-item span{font-size:12px;color:var(--muted)}
+.history-item-top{display:flex;align-items:center;gap:5px}
+.history-item b{display:block;font-size:13.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.history-item-meta{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:11px;color:var(--muted)}
+.history-pill{padding:2px 6px;border-radius:6px;background:rgba(0,0,0,.05);font-size:10px;font-weight:600}
 .delete-all-btn{width:100%;margin-top:12px;padding:12px;border-radius:14px;border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;font-weight:600;font-size:14px;cursor:pointer}
-.history-more-btn{width:34px;height:34px;min-width:34px;border:1px solid rgba(0,0,0,.07);border-radius:50%;background:rgba(255,255,255,.72);color:var(--text);font-size:14px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.history-more-btn{width:30px;height:30px;min-width:30px;border:1px solid rgba(0,0,0,.07);border-radius:50%;background:rgba(255,255,255,.8);color:var(--text);font-size:13px;line-height:1;cursor:pointer;display:grid;place-items:center}
 .history-more-btn:hover{background:#fff}
-.history-actions-menu{position:absolute;right:8px;top:48px;z-index:1200;width:200px;padding:7px;border:1px solid rgba(0,0,0,.08);border-radius:15px;background:rgba(255,255,255,.98);box-shadow:0 14px 38px rgba(0,0,0,.16);backdrop-filter:blur(22px);display:none}
+.history-actions-menu{position:absolute;right:8px;top:42px;z-index:1200;width:195px;padding:6px;border:1px solid rgba(0,0,0,.08);border-radius:15px;background:rgba(255,255,255,.98);box-shadow:0 14px 38px rgba(0,0,0,.16);backdrop-filter:blur(22px);display:none}
 .history-actions-menu.open{display:block}
-.history-action{width:100%;height:38px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:var(--text);font-size:13px;text-align:left;cursor:pointer;display:flex;align-items:center;gap:9px}
+.history-action{width:100%;height:36px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:var(--text);font-size:13px;text-align:left;cursor:pointer;display:flex;align-items:center;gap:9px}
 .history-action:hover{background:rgba(32,185,75,.09);color:#15963b}
 .history-action.danger{color:#d11a3a}
 .history-action.danger:hover{background:rgba(225,29,72,.08)}
 
-/* ===== MENÚ LATERAL ===== */
+/* ===== MENÚ LATERAL (3 RAYAS) ===== */
 .sidebar{
-  position:fixed;top:0;left:0;bottom:0;z-index:200;width:310px;max-width:88vw;padding:22px 16px;
+  position:fixed;top:0;left:0;bottom:0;z-index:200;width:320px;max-width:88vw;padding:18px 14px;
   display:flex;flex-direction:column;
-  background:rgba(250,250,252,.97);backdrop-filter:blur(30px) saturate(160%);-webkit-backdrop-filter:blur(30px) saturate(160%);
-  border-right:1px solid rgba(0,0,0,.06);box-shadow:15px 0 50px rgba(0,0,0,.08);
+  background:rgba(248,248,250,.98);backdrop-filter:blur(30px) saturate(160%);-webkit-backdrop-filter:blur(30px) saturate(160%);
+  border-right:1px solid rgba(0,0,0,.06);box-shadow:15px 0 50px rgba(0,0,0,.1);
   transform:translateX(-105%);transition:transform .28s cubic-bezier(.22,1,.36,1);
 }
 .sidebar.open{transform:translateX(0)}
-.sidebar-overlay{position:fixed;inset:0;z-index:190;background:rgba(0,0,0,.15);backdrop-filter:blur(2px);opacity:0;visibility:hidden;transition:.25s}
+.sidebar-overlay{position:fixed;inset:0;z-index:190;background:rgba(0,0,0,.22);backdrop-filter:blur(2px);opacity:0;visibility:hidden;transition:.25s}
 .sidebar-overlay.open{opacity:1;visibility:visible}
-.sidebar-user{display:flex;align-items:center;gap:11px;padding:10px 6px 18px}
-.sidebar-avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#1d1d1f;color:#fff;font-weight:700}
-.sidebar-user strong{display:block;font-size:14px}
-.sidebar-user span{display:block;margin-top:2px;font-size:12px;color:#8e8e93}
-.sidebar-new-chat{width:100%;height:44px;border:none;border-radius:14px;background:rgba(0,0,0,.045);color:var(--text);font-size:14px;font-weight:600;cursor:pointer;text-align:left;padding:0 14px}
-.sidebar-new-chat:hover{background:rgba(0,0,0,.075)}
-.sidebar-plans{width:100%;height:44px;margin-top:8px;padding:0 14px;border:1px solid rgba(32,185,75,.18);border-radius:14px;background:rgba(32,185,75,.08);color:#168c3a;font-size:14px;font-weight:650;text-align:left;cursor:pointer;transition:background .18s ease,transform .15s ease}
-.sidebar-plans:hover{background:rgba(32,185,75,.14)}
-.sidebar-plans:active{transform:scale(.98)}
-.sidebar-theme{width:100%;height:42px;margin-top:8px;padding:0 14px;border:1px solid rgba(0,0,0,.07);border-radius:14px;background:rgba(255,255,255,.72);color:var(--text);font-size:13px;font-weight:600;text-align:left;cursor:pointer}
-.sidebar-theme:hover{background:#fff}
-.sidebar-search{width:100%;height:40px;margin-top:14px;padding:0 12px;border:1px solid rgba(0,0,0,.07);border-radius:12px;background:rgba(255,255,255,.72);outline:none;color:var(--text);font-size:13px}
-.sidebar-search:focus{border-color:rgba(32,185,75,.35);box-shadow:0 0 0 3px rgba(32,185,75,.08)}
-.sidebar-title{margin:22px 8px 9px;color:#8e8e93;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
-.sidebar-history{flex:1;min-height:0;overflow-y:auto}
-.sidebar-empty{padding:10px 8px;color:#aeaeb2;font-size:13px}
-.sidebar-tools{display:grid;grid-template-columns:1fr;gap:7px;margin-top:12px}
-.sidebar-tool{height:38px;border:1px solid rgba(0,0,0,.07);border-radius:12px;background:rgba(255,255,255,.7);color:var(--text);font-size:12px;font-weight:600;cursor:pointer}
-.sidebar-tool:hover{background:#fff}
+.sidebar-user{
+  display:flex;align-items:center;gap:11px;padding:10px 10px;
+  background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:18px;margin-bottom:12px;cursor:pointer;
+}
+.sidebar-avatar{width:42px;height:42px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:#1d1d1f;color:#fff;font-weight:800;font-size:16px;overflow:hidden}
+.sidebar-avatar img{width:100%;height:100%;object-fit:cover}
+.sidebar-user-meta{flex:1;min-width:0}
+.sidebar-user strong{display:block;font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sidebar-user span{display:block;margin-top:2px;font-size:11.5px;color:#8e8e93;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sidebar-quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.sidebar-new-chat{
+  height:42px;border:none;border-radius:14px;background:#111;color:#fff;
+  font-size:13.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.sidebar-plans{
+  height:42px;border:1px solid rgba(32,185,75,.25);border-radius:14px;background:rgba(32,185,75,.1);
+  color:#15803d;font-size:13.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.sidebar-search{width:100%;height:40px;padding:0 12px;border:1px solid rgba(0,0,0,.07);border-radius:13px;background:#fff;outline:none;color:var(--text);font-size:13px}
+.sidebar-search:focus{border-color:rgba(32,185,75,.4);box-shadow:0 0 0 3px rgba(32,185,75,.08)}
+.sidebar-header-row{display:flex;align-items:center;justify-content:space-between;margin:16px 6px 6px}
+.sidebar-title{color:#8e8e93;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px}
+.sidebar-count{font-size:11px;font-weight:700;color:var(--muted)}
+.sidebar-history{flex:1;min-height:0;overflow-y:auto;padding-right:2px}
+.sidebar-empty{padding:18px 8px;color:#aeaeb2;font-size:13px;text-align:center}
+.sidebar-footer{border-top:1px solid rgba(0,0,0,.06);padding-top:10px;margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sidebar-tool{
+  height:40px;border:1px solid rgba(0,0,0,.07);border-radius:13px;background:#fff;
+  color:var(--text);font-size:12.5px;font-weight:600;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.sidebar-tool:hover{background:#f5f5f7}
 
 /* ===== TELÉFONO ===== */
 @media (max-width:600px){
@@ -359,7 +456,7 @@ body.dark .nyx-ico{background:rgba(82,184,95,.16);color:#7be391}
 body.dark .nyx-example .chev{color:#d0d0d4}
 body.dark .menu-btn{color:#fff}
 body.dark .menu-btn:hover{background:rgba(255,255,255,.08)}
-body.dark .round-btn{background:#0a0a0b;border-color:rgba(255,255,255,.12);color:#f5f5f7;box-shadow:none}
+body.dark .round-btn,body.dark .user-badge{background:#0a0a0b;border-color:rgba(255,255,255,.12);color:#f5f5f7;box-shadow:none}
 body.dark .network-status{background:#1a1204;border-color:#4a3410;color:#f5b25c}
 body.dark .bottom-bar{background:linear-gradient(to top,#000 62%,rgba(0,0,0,0))}
 body.dark .input-wrap{background:#070708;border-color:rgba(255,255,255,.14);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -381,14 +478,18 @@ body.dark .message-action:hover{color:#7be391;background:#17171a}
 body.dark .message-action.playing{color:#fff;background:var(--green-strong);border-color:var(--green-strong)}
 body.dark .file-chip{background:rgba(255,255,255,.08)}
 body.dark .chat-image{border-color:rgba(255,255,255,.12)}
-body.dark .overlay{background:rgba(0,0,0,.7)}
-body.dark .sidebar-overlay{background:rgba(0,0,0,.6)}
+body.dark .overlay{background:rgba(0,0,0,.75)}
+body.dark .sidebar-overlay{background:rgba(0,0,0,.65)}
 body.dark .sheet,body.dark .sidebar,body.dark .attach-menu{background:#050506;border-color:rgba(255,255,255,.1);box-shadow:0 24px 70px #000;backdrop-filter:none;-webkit-backdrop-filter:none}
 body.dark .sheet-handle{background:rgba(255,255,255,.18)}
+body.dark .sheet-close-circle{background:#111113;border-color:rgba(255,255,255,.12);color:#fff}
 body.dark .attach-option,body.dark .attach-icon{color:var(--text)}
-body.dark .info-card,body.dark .plan-card,body.dark .person,body.dark .history-item,body.dark .sidebar-tool,body.dark .sidebar-theme,body.dark .sidebar-search{color:var(--text);background:#0a0a0b;border-color:rgba(255,255,255,.1)}
-body.dark .sidebar-new-chat{background:#111113;color:var(--text)}
-body.dark .sidebar-plans{background:rgba(82,184,95,.12);border-color:rgba(82,184,95,.3);color:#7be391}
+body.dark .info-card,body.dark .plan-card,body.dark .person,body.dark .history-item,body.dark .sidebar-tool,body.dark .sidebar-search,body.dark .sidebar-user,body.dark .cfg-profile-card,body.dark .cfg-promo-card,body.dark .cfg-group,body.dark .cfg-logout-btn,body.dark .cfg-search-wrap{color:var(--text);background:#0a0a0b;border-color:rgba(255,255,255,.1)}
+body.dark .cfg-row + .cfg-row{border-top-color:rgba(255,255,255,.08)}
+body.dark .cfg-row-ico{color:#d1d1d6}
+body.dark .cfg-promo-btn{background:#fff;color:#000}
+body.dark .sidebar-new-chat{background:#fff;color:#000}
+body.dark .sidebar-plans{background:rgba(82,184,95,.14);border-color:rgba(82,184,95,.3);color:#7be391}
 body.dark .sidebar-avatar{background:#1c1c1f}
 body.dark .close-btn,body.dark .plan-btn.outline{background:#111113;color:var(--text);border-color:rgba(255,255,255,.12)}
 body.dark .auth-form input,body.dark .card-form input{background:#0a0a0b;border-color:rgba(255,255,255,.12);color:var(--text)}
@@ -400,16 +501,11 @@ body.dark .history-action{color:#ececef}
 body.dark .history-action:hover{background:rgba(82,184,95,.14);color:#7be391}
 body.dark .history-action.danger{color:#ff708d}
 body.dark .toast{background:#1c1c1f;border:1px solid rgba(255,255,255,.1)}
-
-@media (prefers-reduced-motion:reduce){
-  .nyx-hero-logo{animation:none}
-  .sheet{animation:none}
-}
 </style>
 </head>
 <body>
 
-<!-- Logo de NyxBy (se reutiliza en el encabezado, el inicio y los mensajes) -->
+<!-- Logo de NyxBy -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="nyxby-logo" viewBox="0 0 200 200">
     <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
@@ -428,7 +524,7 @@ body.dark .toast{background:#1c1c1f;border:1px solid rgba(255,255,255,.1)}
 
 <header>
   <div class="logo">
-    <button class="menu-btn" onclick="toggleSidebar()" aria-label="Abrir menú">
+    <button type="button" class="menu-btn" onclick="toggleSidebar()" aria-label="Abrir menú">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
     </button>
     <svg class="logo-mark" viewBox="0 0 200 200" aria-hidden="true"><use href="#nyxby-logo"/></svg>
@@ -436,41 +532,50 @@ body.dark .toast{background:#1c1c1f;border:1px solid rgba(255,255,255,.1)}
   </div>
   <div class="header-actions">
     <span class="network-status">Sin conexión</span>
-    <span class="user-badge" id="userBadge" style="display:none;">Invitado</span>
-    <button class="round-btn" onclick="openCompany()" aria-label="Información">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".7" fill="currentColor"/></svg>
+    <button type="button" class="user-badge" id="userBadge" onclick="handleUserBadgeClick()">
+      <span class="user-badge-dot"></span>
+      <span id="userBadgeName">Invitado</span>
     </button>
-    <button class="round-btn" id="authBtn" onclick="openAuth()" aria-label="Cuenta">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.2-6 7-6s7 2.4 7 6z"/></svg>
+    <button type="button" class="round-btn" onclick="openSettings()" aria-label="Configuración" title="Configuración">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+    </button>
+    <button type="button" class="round-btn" id="authBtn" onclick="openAuth()" aria-label="Cuenta">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.2-6 7-6s7 2.4 7 6z"/></svg>
     </button>
   </div>
 </header>
 
-<!-- MENÚ LATERAL -->
+<!-- MENÚ LATERAL (3 RAYAS) -->
 <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
 
 <aside class="sidebar" id="sidebar">
-  <div class="sidebar-user">
-    <div class="sidebar-avatar">A</div>
-    <div>
+  <div class="sidebar-user" onclick="closeSidebar(); openSettings();">
+    <div class="sidebar-avatar" id="sidebarAvatar">I</div>
+    <div class="sidebar-user-meta">
       <strong id="sidebarUserName">Invitado</strong>
-      <span id="sidebarUserPlan">Free</span>
+      <span id="sidebarUserEmail">Toca para iniciar sesión o configurar</span>
     </div>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
   </div>
 
-  <button class="sidebar-new-chat" onclick="newConversation(); closeSidebar();">＋ Nuevo chat</button>
-  <button class="sidebar-plans" onclick="closeSidebar(); openPlans();">◇ Planes y suscripción</button>
-  <button class="sidebar-theme" id="themeBtn" onclick="toggleTheme()">◐ Modo oscuro</button>
+  <div class="sidebar-quick-grid">
+    <button type="button" class="sidebar-new-chat" onclick="newConversation(); closeSidebar();">＋ Nuevo chat</button>
+    <button type="button" class="sidebar-plans" onclick="closeSidebar(); openPlans();">◇ Planes</button>
+  </div>
 
-  <input class="sidebar-search" id="historySearch" type="search" placeholder="Buscar conversaciones" oninput="renderSidebarHistory(this.value)">
+  <input class="sidebar-search" id="historySearch" type="search" placeholder="🔍 Buscar conversaciones..." oninput="renderSidebarHistory(this.value)">
 
-  <div class="sidebar-title">Historial</div>
+  <div class="sidebar-header-row">
+    <div class="sidebar-title">Historial de chats</div>
+    <span class="sidebar-count" id="sidebarCount">0</span>
+  </div>
   <div class="sidebar-history" id="sidebarHistory">
     <div class="sidebar-empty">Tus conversaciones aparecerán aquí</div>
   </div>
 
-  <div class="sidebar-tools">
-    <button class="sidebar-tool" onclick="exportChats()">⇩ Exportar</button>
+  <div class="sidebar-footer">
+    <button type="button" class="sidebar-tool" onclick="closeSidebar(); openSettings();">⚙ Configuración</button>
+    <button type="button" class="sidebar-tool" onclick="exportChats()">⇩ Exportar</button>
   </div>
 </aside>
 
@@ -564,43 +669,195 @@ body.dark .toast{background:#1c1c1f;border:1px solid rgba(255,255,255,.1)}
       </button>
     </div>
 
-    <button class="plus-btn" onclick="toggleAttachMenu()" aria-label="Adjuntar">
+    <button type="button" class="plus-btn" onclick="toggleAttachMenu()" aria-label="Adjuntar">
       <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
     <input type="file" id="filePick" accept="image/*,.pdf,.doc,.docx,.txt,.csv,.xlsx,.pptx" multiple hidden onchange="handleFiles(this)">
     <input id="question" type="text" placeholder="¿En qué puedo ayudarte hoy?" onkeydown="if(event.key==='Enter')askAI()">
-    <button class="mode-btn" onclick="toggleMode()" id="modeBtn">Fast ▾</button>
-    <button class="mic-btn" onclick="toggleVoice()" id="micBtn" aria-label="Usar voz">
+    <button type="button" class="mode-btn" onclick="toggleMode()" id="modeBtn">Fast ▾</button>
+    <button type="button" class="mic-btn" onclick="toggleVoice()" id="micBtn" aria-label="Usar voz">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18 10v2a6 6 0 0 1-12 0v-2M12 18v3M9 21h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
-    <button class="send-btn" onclick="askAI()" aria-label="Enviar">
+    <button type="button" class="send-btn" onclick="askAI()" aria-label="Enviar">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M12 19V5M6.5 10.5 12 5l5.5 5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
   </div>
 </div>
 
-<!-- Auth -->
-<div class="overlay" id="authOverlay">
+<!-- PANEL DE CONFIGURACIÓN AVANZADO -->
+<div class="overlay" id="settingsOverlay" onclick="if(event.target===this)closeSettings()">
   <div class="sheet">
     <div class="sheet-handle"></div>
-    <h2 id="authTitle">Crear cuenta</h2>
-    <p class="muted" id="authSubtitle">Regístrate para empezar</p>
+    <div class="sheet-header">
+      <button type="button" class="sheet-close-circle" onclick="closeSettings()" aria-label="Cerrar">✕</button>
+      <h2 style="margin:0;font-size:18px">Configuración</h2>
+      <div style="width:34px"></div>
+    </div>
+
+    <!-- Tarjeta de Perfil -->
+    <div class="cfg-profile-card" onclick="closeSettings(); openAuth();">
+      <div class="cfg-avatar" id="cfgAvatar">I</div>
+      <div class="cfg-profile-info">
+        <strong id="cfgUserName">INVITADO</strong>
+        <span id="cfgUserEmail">Inicia sesión para sincronizar tu cuenta</span>
+      </div>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+    </div>
+
+    <!-- Suscripción -->
+    <div class="cfg-section-label">Suscripción</div>
+    <div class="cfg-promo-card">
+      <div class="cfg-promo-left">
+        <div class="cfg-promo-orb">
+          <svg width="20" height="20" viewBox="0 0 200 200"><use href="#nyxby-logo"/></svg>
+        </div>
+        <div>
+          <b id="cfgPlanTitle">Plan Actual: Free</b>
+          <span>Desbloquea modelos avanzados y más velocidad</span>
+        </div>
+      </div>
+      <button type="button" class="cfg-promo-btn" onclick="closeSettings(); openPlans();">Mejorar plan</button>
+    </div>
+
+    <!-- Aplicación -->
+    <div class="cfg-section-label" data-cfg-group>Aplicación</div>
+    <div class="cfg-group" data-cfg-group>
+      <button type="button" class="cfg-row" data-cfg-label="apariencia tema oscuro claro" onclick="toggleTheme(); updateSettingsUI();">
+        <span class="cfg-row-left">
+          <span class="cfg-row-ico">◐</span>
+          <span>Apariencia</span>
+        </span>
+        <span class="cfg-row-right"><span id="cfgThemeLabel">Claro</span> <span>›</span></span>
+      </button>
+      <div class="cfg-row" data-cfg-label="haptica vibracion">
+        <span class="cfg-row-left">
+          <span class="cfg-row-ico">📳</span>
+          <span>Háptica</span>
+        </span>
+        <label class="ios-switch"><input type="checkbox" id="cfgHaptics" checked onchange="savePref('nyx_haptics',this.checked)"><span class="ios-slider"></span></label>
+      </div>
+      <div class="cfg-row" data-cfg-label="notificaciones alertas">
+        <span class="cfg-row-left">
+          <span class="cfg-row-ico">🔔</span>
+          <span>Notificaciones</span>
+        </span>
+        <label class="ios-switch"><input type="checkbox" id="cfgNotif" checked onchange="savePref('nyx_notif',this.checked)"><span class="ios-slider"></span></label>
+      </div>
+      <button type="button" class="cfg-row" data-cfg-label="idioma de la aplicacion español" onclick="showToast('Idioma actual: Español (Perú)')">
+        <span class="cfg-row-left">
+          <span class="cfg-row-ico">🌐</span>
+          <span>Idioma de la aplicación</span>
+        </span>
+        <span class="cfg-row-right"><span>español</span> <span>›</span></span>
+      </button>
+    </div>
+
+    <!-- NyxBy -->
+    <div class="cfg-section-label" data-cfg-group>NyxBy</div>
+    <div class="cfg-group" data-cfg-group>
+      <button type="button" class="cfg-row" data-cfg-label="personaliza a nyxby estilo respuestas" onclick="cycleResponseStyle()">
+        <span class="cfg-row-left">
+          <span class="cfg-row-ico">🎛</span>
+          <span>Personaliza a NyxBy</span>
+        </span>
+        <span class="cfg-row-right"><span id="cfgStyleLabel">Corto y profesional</span> <span>›</span></span>
+      </button>
+      <button type="button" class="cfg-row" data-cfg-label="habilidades modo fast think" onclick="toggleMode(); updateSettingsUI();">
+        <span class="cfg-row-left">
+          <span class="cfg-row-ico">⚡</span>
+          <span>Modo de razonamiento</span>
+        </span>
+        <span class="cfg-row-right"><span id="cfgModeLabel">Fast</span> <span>›</span></span>
+      </button>
+      <div class="cfg-row" data-cfg-label="dictado voz">
+        <span class="cfg-row-left">
+          <span class="cfg-row-ico">🎙</span>
+          <span>Dictado por voz</span>
+        </span>
+        <label class="ios-switch"><input type="checkbox" id="cfgDictation" checked onchange="savePref('nyx_dictation',this.checked)"><span class="ios-slider"></span></label>
+      </div>
+      <div class="cfg-row" data-cfg-label="abrir app en modo voz">
+        <span class="cfg-row-left">
+          <span class="cfg-row-ico">〰</span>
+          <span>Abrir app en Modo Voz</span>
+        </span>
+        <label class="ios-switch"><input type="checkbox" id="cfgVoiceStart" onchange="savePref('nyx_voice_start',this.checked)"><span class="ios-slider"></span></label>
+      </div>
+    </div>
+
+    <!-- Datos e Información -->
+    <div class="cfg-section-label" data-cfg-group>Datos e Información</div>
+    <div class="cfg-group" data-cfg-group>
+      <button type="button" class="cfg-row" data-cfg-label="historial conversaciones controles de datos" onclick="closeSettings(); openHistory();">
+        <span class="cfg-row-left">
+          <span class="cfg-row-ico">🗄</span>
+          <span>Controles de datos e historial</span>
+        </span>
+        <span class="cfg-row-right"><span id="cfgChatsCount">0 chats</span> <span>›</span></span>
+      </button>
+      <button type="button" class="cfg-row" data-cfg-label="almacenamiento exportar" onclick="exportChats()">
+        <span class="cfg-row-left">
+          <span class="cfg-row-ico">📁</span>
+          <span>Almacenamiento y copia</span>
+        </span>
+        <span class="cfg-row-right"><span id="cfgStorageSize">0 KB</span> <span>›</span></span>
+      </button>
+      <button type="button" class="cfg-row" data-cfg-label="acerca de nyxby empresa equipo" onclick="closeSettings(); openCompany();">
+        <span class="cfg-row-left">
+          <span class="cfg-row-ico">ⓘ</span>
+          <span>Acerca de NyxBy Inc</span>
+        </span>
+        <span class="cfg-row-right"><span>›</span></span>
+      </button>
+      <button type="button" class="cfg-row" data-cfg-label="reportar un problema soporte" onclick="showToast('Soporte técnico: support@nyxby.com')">
+        <span class="cfg-row-left">
+          <span class="cfg-row-ico">🛟</span>
+          <span>Reportar un problema</span>
+        </span>
+        <span class="cfg-row-right"><span>›</span></span>
+      </button>
+    </div>
+
+    <button type="button" class="cfg-logout-btn" id="cfgLogoutBtn" onclick="closeSettings(); handleAuthAction();">
+      ↪ Cerrar sesión
+    </button>
+
+    <div class="cfg-search-wrap">
+      <span>🔍</span>
+      <input type="search" id="cfgSearchInput" placeholder="Buscar ajustes" oninput="filterSettings(this.value)">
+    </div>
+
+    <div class="cfg-version">VERSIÓN 2.0.1 (COMPILACIÓN NYXBY-2026)</div>
+  </div>
+</div>
+
+<!-- Auth -->
+<div class="overlay" id="authOverlay" onclick="if(event.target===this)closeAuthOverlay()">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h2 id="authTitle">Crear cuenta</h2>
+        <p class="muted" id="authSubtitle" style="margin:0">Regístrate para empezar</p>
+      </div>
+      <button type="button" class="sheet-close-circle" onclick="closeAuthOverlay()" aria-label="Cerrar">✕</button>
+    </div>
     <div id="loginForm" class="auth-form" style="display:none">
       <label>Correo</label><input type="email" id="loginEmail" placeholder="tu@email.com">
       <label>Contraseña</label><input type="password" id="loginPass" placeholder="••••••••">
-      <button type="button" onclick="resetPasswordFirebase()" style="background:none;border:none;color:#007aff;cursor:pointer;padding:8px 0;text-align:left;">
+      <button type="button" onclick="typeof resetPasswordFirebase==='function'?resetPasswordFirebase():showToast('Ingresa tu correo primero')" style="background:none;border:none;color:#007aff;cursor:pointer;padding:8px 0;text-align:left;">
         ¿Olvidaste tu contraseña?
       </button>
-      <button class="auth-submit" onclick="loginUser()">Entrar</button>
-      <button class="auth-submit" onclick="loginWithGoogle()">Continuar con Google</button>
-      <div class="auth-switch">¿No tienes cuenta? <button onclick="switchAuth('register')">Regístrate</button></div>
+      <button type="button" class="auth-submit" onclick="loginUser()">Entrar</button>
+      <button type="button" class="auth-submit" style="background:#fff;color:#111;border:1px solid rgba(0,0,0,.12)" onclick="typeof loginWithGoogle==='function'?loginWithGoogle():showToast('Configura firebase-auth.js para Google')">Continuar con Google</button>
+      <div class="auth-switch">¿No tienes cuenta? <button type="button" onclick="switchAuth('register')">Regístrate</button></div>
     </div>
     <div id="registerForm" class="auth-form">
       <label>Nombre</label><input type="text" id="regName" placeholder="Tu nombre">
       <label>Correo</label><input type="email" id="regEmail" placeholder="tu@email.com">
       <label>Contraseña</label><input type="password" id="regPass" placeholder="Mínimo 6 caracteres">
-      <button class="auth-submit" onclick="registerFirebase()">Crear cuenta</button>
-      <div class="auth-switch">¿Ya tienes cuenta? <button onclick="switchAuth('login')">Inicia sesión</button></div>
+      <button type="button" class="auth-submit" onclick="handleRegister()">Crear cuenta</button>
+      <div class="auth-switch">¿Ya tienes cuenta? <button type="button" onclick="switchAuth('login')">Inicia sesión</button></div>
     </div>
   </div>
 </div>
@@ -609,11 +866,16 @@ body.dark .toast{background:#1c1c1f;border:1px solid rgba(255,255,255,.1)}
 <div class="overlay" id="historyOverlay" onclick="if(event.target===this)closeHistory()">
   <div class="sheet">
     <div class="sheet-handle"></div>
-    <h2>Historial de conversaciones</h2>
-    <p class="muted">Tus conversaciones guardadas · Controles de datos</p>
+    <div class="sheet-header">
+      <div>
+        <h2>Historial de conversaciones</h2>
+        <p class="muted" style="margin:0">Tus conversaciones guardadas · Controles de datos</p>
+      </div>
+      <button type="button" class="sheet-close-circle" onclick="closeHistory()">✕</button>
+    </div>
     <div id="historyList"></div>
-    <button class="delete-all-btn" onclick="deleteAllChats()">Eliminar todo el historial</button>
-    <button class="close-btn" onclick="closeHistory()">Cerrar</button>
+    <button type="button" class="delete-all-btn" onclick="deleteAllChats()">Eliminar todo el historial</button>
+    <button type="button" class="close-btn" onclick="closeHistory()">Cerrar</button>
   </div>
 </div>
 
@@ -623,12 +885,12 @@ body.dark .toast{background:#1c1c1f;border:1px solid rgba(255,255,255,.1)}
     <div class="sheet-handle"></div>
     <h2>Planes NyxBy</h2>
     <p class="muted">Elige el plan que mejor se adapte a ti</p>
-    <div class="plan-card"><h3>Free</h3><div class="plan-price">$0</div><p>Acceso básico.</p><button class="plan-btn outline" onclick="selectPlan('Free')">Usar Free</button></div>
-    <div class="plan-card"><h3>Starter</h3><div class="plan-price">S/19.90<span style="font-size:14px">/mes</span></div><p>Más mensajes y velocidad.</p><button class="plan-btn" onclick="selectPlan('Starter')">Elegir Starter</button></div>
-    <div class="plan-card popular"><h3>Pro</h3><div class="plan-price">S/39.90<span style="font-size:14px">/mes</span></div><p>Funciones premium.</p><button class="plan-btn" onclick="selectPlan('Pro')">Elegir Pro</button></div>
-    <div class="plan-card"><h3>Business</h3><div class="plan-price">S/79.90<span style="font-size:14px">/mes</span></div><p>Para equipos.</p><button class="plan-btn" onclick="selectPlan('Business')">Elegir Business</button></div>
-    <div class="plan-card"><h3>Enterprise</h3><div class="plan-price">Custom</div><p>Soluciones a medida.</p><button class="plan-btn outline" onclick="selectPlan('Enterprise')">Contactar</button></div>
-    <button class="close-btn" onclick="closePlans()">Cerrar</button>
+    <div class="plan-card"><h3>Free</h3><div class="plan-price">$0</div><p>Acceso básico.</p><button type="button" class="plan-btn outline" onclick="selectPlan('Free')">Usar Free</button></div>
+    <div class="plan-card"><h3>Starter</h3><div class="plan-price">S/19.90<span style="font-size:14px">/mes</span></div><p>Más mensajes y velocidad.</p><button type="button" class="plan-btn" onclick="selectPlan('Starter')">Elegir Starter</button></div>
+    <div class="plan-card popular"><h3>Pro</h3><div class="plan-price">S/39.90<span style="font-size:14px">/mes</span></div><p>Funciones premium.</p><button type="button" class="plan-btn" onclick="selectPlan('Pro')">Elegir Pro</button></div>
+    <div class="plan-card"><h3>Business</h3><div class="plan-price">S/79.90<span style="font-size:14px">/mes</span></div><p>Para equipos.</p><button type="button" class="plan-btn" onclick="selectPlan('Business')">Elegir Business</button></div>
+    <div class="plan-card"><h3>Enterprise</h3><div class="plan-price">Custom</div><p>Soluciones a medida.</p><button type="button" class="plan-btn outline" onclick="selectPlan('Enterprise')">Contactar</button></div>
+    <button type="button" class="close-btn" onclick="closePlans()">Cerrar</button>
   </div>
 </div>
 
@@ -640,7 +902,7 @@ body.dark .toast{background:#1c1c1f;border:1px solid rgba(255,255,255,.1)}
     <p class="muted" id="paySubtitle">Selecciona un método de pago</p>
     <div class="pay-methods">
       <div class="pay-method active" onclick="selectPayMethod(this,'card')">💳 Tarjeta</div>
-      <div class="pay-method" onclick="selectPayMethod(this,'apple')"> Apple Pay</div>
+      <div class="pay-method" onclick="selectPayMethod(this,'apple')"> Apple Pay</div>
       <div class="pay-method" onclick="selectPayMethod(this,'google')">G Pay</div>
       <div class="pay-method" onclick="selectPayMethod(this,'other')">Otros</div>
     </div>
@@ -652,12 +914,12 @@ body.dark .toast{background:#1c1c1f;border:1px solid rgba(255,255,255,.1)}
       </div>
       <input type="text" id="cardName" placeholder="Nombre en la tarjeta">
     </div>
-    <div id="appleForm" style="display:none;text-align:center;padding:20px 0"><div style="font-size:40px"></div><p style="color:var(--muted)">Paga con Apple Pay</p></div>
-    <div id="googleForm" style="display:none;text-align:center;padding:20px 0"><div style="font-size:40px">G</div><p style="color:var(--muted)">Paga con Google Pay</p></div>
+    <div id="appleForm" style="display:none;text-align:center;padding:20px 0"><p style="color:var(--muted)">Paga con Apple Pay</p></div>
+    <div id="googleForm" style="display:none;text-align:center;padding:20px 0"><p style="color:var(--muted)">Paga con Google Pay</p></div>
     <div id="otherForm" style="display:none;text-align:center;padding:20px 0"><p style="color:var(--muted)">PayPal · Transferencia · Cripto</p></div>
     <div class="error-box" id="payError">El pago ha sido rechazado.<br>Verifica los datos de tu tarjeta o intenta con otro método.</div>
-    <button class="pay-btn" onclick="confirmPayment()">Confirmar pago</button>
-    <button class="close-btn" onclick="closePayment()" style="margin-top:10px">Cancelar</button>
+    <button type="button" class="pay-btn" onclick="confirmPayment()">Confirmar pago</button>
+    <button type="button" class="close-btn" onclick="closePayment()" style="margin-top:10px">Cancelar</button>
   </div>
 </div>
 
@@ -692,13 +954,25 @@ body.dark .toast{background:#1c1c1f;border:1px solid rgba(255,255,255,.1)}
       <div class="person"><b>Mar Ross</b><span>Ingeniero DevOps · 32 años 🇮🇹</span></div>
       <div class="person"><b>Aisha Khan</b><span>Científica de datos · 27 años 🇨🇦</span></div>
     </div>
-    <button class="close-btn" onclick="closeCompany()">Cerrar</button>
+    <button type="button" class="close-btn" onclick="closeCompany()">Cerrar</button>
   </div>
 </div>
 
 <script>
-/* ===== MENÚ LATERAL ===== */
+/* ===== HÁPTICA Y PREFERENCIAS ===== */
+function triggerHaptic(ms=12){
+  if(localStorage.getItem('nyx_haptics')==='false') return;
+  try{if(navigator.vibrate) navigator.vibrate(ms)}catch{}
+}
+function savePref(key,val){
+  localStorage.setItem(key,String(val));
+  triggerHaptic(10);
+  showToast('Preferencia guardada');
+}
+
+/* ===== MENÚ LATERAL (3 RAYAS) ===== */
 function toggleSidebar(){
+  triggerHaptic(10);
   const sidebar = document.getElementById('sidebar');
   const overlay = document.getElementById('sidebarOverlay');
   if(sidebar.classList.contains('open')){
@@ -706,12 +980,12 @@ function toggleSidebar(){
   }else{
     sidebar.classList.add('open');
     overlay.classList.add('open');
-    renderSidebarHistory();
+    renderSidebarHistory(document.getElementById('historySearch')?.value||'');
   }
 }
 function closeSidebar(){
-  document.getElementById('sidebar').classList.remove('open');
-  document.getElementById('sidebarOverlay').classList.remove('open');
+  document.getElementById('sidebar')?.classList.remove('open');
+  document.getElementById('sidebarOverlay')?.classList.remove('open');
 }
 
 /* ===== ALMACENAMIENTO LOCAL ===== */
@@ -742,74 +1016,208 @@ function getHistoryOwner(){
   return uid ? 'firebase_'+uid : 'invitado';
 }
 
-/* ===== USUARIO ===== */
+/* ===== USUARIO Y SINCRONIZACIÓN DE NOMBRE ===== */
 function refreshUser(){
   const u = STORE.current;
-  const badge = document.getElementById('userBadge');
+  const badgeName = document.getElementById('userBadgeName');
   const btn = document.getElementById('authBtn');
   const sidebarName = document.getElementById('sidebarUserName');
-  const sidebarPlan = document.getElementById('sidebarUserPlan');
-  const sidebarAvatar = document.querySelector('.sidebar-avatar');
+  const sidebarEmail = document.getElementById('sidebarUserEmail');
+  const sidebarAvatar = document.getElementById('sidebarAvatar');
 
-  if(u){
-    badge.textContent = u.name + (u.plan ? ' · ' + u.plan : '');
-    btn.title = 'Cerrar sesión';
-    btn.setAttribute('aria-label','Cerrar sesión');
-    btn.onclick = () => { if(confirm('¿Cerrar sesión?')) logout(); };
-    if(sidebarName) sidebarName.textContent = u.name || 'Usuario';
-    if(sidebarPlan) sidebarPlan.textContent = u.plan || 'Free';
-    if(sidebarAvatar) sidebarAvatar.textContent = (u.name || 'U').trim().charAt(0).toUpperCase();
+  if(u && (u.name || u.email)){
+    const displayName = u.name || u.email.split('@')[0];
+    const initial = displayName.trim().charAt(0).toUpperCase();
+    if(badgeName) badgeName.textContent = displayName;
+    if(btn){
+      btn.title = 'Cuenta (' + displayName + ')';
+      btn.setAttribute('aria-label','Cuenta de '+displayName);
+      btn.onclick = () => openSettings();
+    }
+    if(sidebarName) sidebarName.textContent = displayName;
+    if(sidebarEmail) sidebarEmail.textContent = (u.email || '') + ' · ' + (u.plan || 'Free');
+    if(sidebarAvatar){
+      sidebarAvatar.innerHTML = u.photoURL ? `<img src="${escapeHTML(u.photoURL)}" alt="">` : escapeHTML(initial);
+    }
   }else{
-    badge.textContent = 'Invitado';
-    btn.title = 'Iniciar sesión';
-    btn.setAttribute('aria-label','Iniciar sesión');
-    btn.onclick = openAuth;
+    if(badgeName) badgeName.textContent = 'Invitado';
+    if(btn){
+      btn.title = 'Iniciar sesión';
+      btn.setAttribute('aria-label','Iniciar sesión');
+      btn.onclick = () => openAuth();
+    }
     if(sidebarName) sidebarName.textContent = 'Invitado';
-    if(sidebarPlan) sidebarPlan.textContent = 'Free';
+    if(sidebarEmail) sidebarEmail.textContent = 'Toca para iniciar sesión';
     if(sidebarAvatar) sidebarAvatar.textContent = 'I';
   }
+  updateSettingsUI();
 }
-function openAuth(){document.getElementById('authOverlay').classList.add('open');if(!STORE.current)switchAuth('register');else switchAuth('login')}
-function closeAuth(){if(STORE.current)document.getElementById('authOverlay').classList.remove('open')}
+
+function handleUserBadgeClick(){
+  if(STORE.current) openSettings();
+  else openAuth();
+}
+
+function openAuth(){
+  document.getElementById('authOverlay').classList.add('open');
+  if(!STORE.current) switchAuth('login');
+  else switchAuth('login');
+}
+function closeAuthOverlay(){document.getElementById('authOverlay').classList.remove('open')}
+function closeAuth(){closeAuthOverlay()}
+
 function switchAuth(m){
   const l=m==='login';
   document.getElementById('authTitle').textContent=l?'Iniciar sesión':'Crear cuenta';
-  document.getElementById('authSubtitle').textContent=l?'Accede a tu cuenta':'Regístrate para empezar';
+  document.getElementById('authSubtitle').textContent=l?'Accede a tu cuenta NyxBy':'Regístrate para empezar';
   document.getElementById('loginForm').style.display=l?'block':'none';
   document.getElementById('registerForm').style.display=l?'none':'block';
 }
+
+function handleRegister(){
+  if(typeof window.registerFirebase === 'function'){
+    window.registerFirebase();
+    return;
+  }
+  registerUser();
+}
+
 function registerUser(){
   const name=document.getElementById('regName').value.trim(), email=document.getElementById('regEmail').value.trim().toLowerCase(), pass=document.getElementById('regPass').value;
-  if(!name||!email||pass.length<6){alert('Completa todos los campos');return}
-  if(STORE.users.some(u=>u.email===email)){alert('Ese correo ya existe');switchAuth('login');return}
+  if(!name||!email||pass.length<6){showToast('Completa todos los campos (mín. 6 caracteres)');return}
+  if(STORE.users.some(u=>u.email===email)){showToast('Ese correo ya existe');switchAuth('login');return}
   STORE.users=[...STORE.users,{name,email,pass,plan:'Free',createdAt:new Date().toISOString()}];
   STORE.current={name,email,plan:'Free'};
-  document.getElementById('authOverlay').classList.remove('open');
+  closeAuthOverlay();
   refreshUser();
   initializeChatSession(true);
+  showToast('Bienvenido, '+name);
 }
+
 function loginUser(){
   const email=document.getElementById('loginEmail').value.trim().toLowerCase(), pass=document.getElementById('loginPass').value;
   const user=STORE.users.find(u=>u.email===email&&u.pass===pass);
-  if(!user){alert('Correo o contraseña incorrectos');return}
+  if(!user){
+    if(typeof window.loginFirebase === 'function'){ window.loginFirebase(); return; }
+    showToast('Correo o contraseña incorrectos');return;
+  }
   STORE.current={name:user.name,email:user.email,plan:user.plan||'Free'};
-  document.getElementById('authOverlay').classList.remove('open');
+  closeAuthOverlay();
   refreshUser();
   initializeChatSession(true);
+  showToast('Hola de nuevo, '+user.name);
 }
+
 function logout(){
   saveCurrentChat();
   localStorage.removeItem('dixzai_current');
   refreshUser();
   document.getElementById('chatMessages').innerHTML='';
   showEmpty(true);
-  openAuth();
+  showToast('Sesión cerrada');
+}
+
+function handleAuthAction(){
+  if(STORE.current){
+    if(confirm('¿Deseas cerrar sesión?')) logout();
+  }else{
+    openAuth();
+  }
+}
+
+/* ===== PANEL DE CONFIGURACIÓN ===== */
+function openSettings(){
+  triggerHaptic(10);
+  updateSettingsUI();
+  document.getElementById('settingsOverlay').classList.add('open');
+}
+function closeSettings(){
+  document.getElementById('settingsOverlay').classList.remove('open');
+}
+function updateSettingsUI(){
+  const u = STORE.current;
+  const cfgName = document.getElementById('cfgUserName');
+  const cfgEmail = document.getElementById('cfgUserEmail');
+  const cfgAvatar = document.getElementById('cfgAvatar');
+  const cfgPlanTitle = document.getElementById('cfgPlanTitle');
+  const cfgLogoutBtn = document.getElementById('cfgLogoutBtn');
+
+  if(u){
+    const name = u.name || u.email.split('@')[0];
+    if(cfgName) cfgName.textContent = name;
+    if(cfgEmail) cfgEmail.textContent = u.email || 'Cuenta activa';
+    if(cfgAvatar) cfgAvatar.innerHTML = u.photoURL ? `<img src="${escapeHTML(u.photoURL)}" alt="">` : escapeHTML(name.charAt(0).toUpperCase());
+    if(cfgPlanTitle) cfgPlanTitle.textContent = 'Plan Actual: ' + (u.plan || 'Free');
+    if(cfgLogoutBtn){ cfgLogoutBtn.textContent = '↪ Cerrar sesión'; cfgLogoutBtn.style.color = '#e11d48'; }
+  }else{
+    if(cfgName) cfgName.textContent = 'INVITADO';
+    if(cfgEmail) cfgEmail.textContent = 'Toca aquí para iniciar sesión o registrarte';
+    if(cfgAvatar) cfgAvatar.textContent = 'I';
+    if(cfgPlanTitle) cfgPlanTitle.textContent = 'Plan Actual: Free';
+    if(cfgLogoutBtn){ cfgLogoutBtn.textContent = '↪ Iniciar sesión / Crear cuenta'; cfgLogoutBtn.style.color = '#0071e3'; }
+  }
+
+  const isDark = document.body.classList.contains('dark');
+  const themeLbl = document.getElementById('cfgThemeLabel');
+  if(themeLbl) themeLbl.textContent = isDark ? 'Oscuro OLED' : 'Claro';
+
+  const modeLbl = document.getElementById('cfgModeLabel');
+  if(modeLbl) modeLbl.textContent = currentMode;
+
+  const styleLbl = document.getElementById('cfgStyleLabel');
+  if(styleLbl) styleLbl.textContent = getResponseStyleLabel();
+
+  const owner = activeHistoryOwner || getHistoryOwner();
+  const chats = STORE.getChats(owner);
+  const countEl = document.getElementById('cfgChatsCount');
+  if(countEl) countEl.textContent = chats.length + (chats.length===1?' chat':' chats');
+
+  const bytes = new Blob([JSON.stringify(chats)]).size;
+  const sizeEl = document.getElementById('cfgStorageSize');
+  if(sizeEl) sizeEl.textContent = (bytes/1024).toFixed(1) + ' KB';
+
+  const hapticsEl = document.getElementById('cfgHaptics');
+  if(hapticsEl) hapticsEl.checked = localStorage.getItem('nyx_haptics') !== 'false';
+  const notifEl = document.getElementById('cfgNotif');
+  if(notifEl) notifEl.checked = localStorage.getItem('nyx_notif') !== 'false';
+  const dictEl = document.getElementById('cfgDictation');
+  if(dictEl) dictEl.checked = localStorage.getItem('nyx_dictation') !== 'false';
+  const voiceEl = document.getElementById('cfgVoiceStart');
+  if(voiceEl) voiceEl.checked = localStorage.getItem('nyx_voice_start') === 'true';
+}
+
+function filterSettings(query){
+  const q = String(query||'').trim().toLowerCase();
+  document.querySelectorAll('#settingsOverlay [data-cfg-label]').forEach(row=>{
+    const match = !q || row.dataset.cfgLabel.includes(q) || row.textContent.toLowerCase().includes(q);
+    row.style.display = match ? 'flex' : 'none';
+  });
+}
+
+/* Estilo de respuesta (Corto por defecto) */
+const RESPONSE_STYLES = [
+  {id:'concise', label:'Corto y profesional'},
+  {id:'direct', label:'Ultra directo (1-2 líneas)'},
+  {id:'balanced', label:'Equilibrado'}
+];
+function getResponseStyle(){
+  return localStorage.getItem('nyx_resp_style') || 'concise';
+}
+function getResponseStyleLabel(){
+  const cur = getResponseStyle();
+  return (RESPONSE_STYLES.find(s=>s.id===cur) || RESPONSE_STYLES[0]).label;
+}
+function cycleResponseStyle(){
+  const idx = RESPONSE_STYLES.findIndex(s=>s.id===getResponseStyle());
+  const next = RESPONSE_STYLES[(idx+1) % RESPONSE_STYLES.length];
+  localStorage.setItem('nyx_resp_style', next.id);
+  updateSettingsUI();
+  showToast('Estilo: ' + next.label);
 }
 
 /* ===== UTILIDADES ===== */
 function escapeHTML(t){return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 
-/* Texto limpio de un mensaje (sin fecha, botones ni indicadores) */
 function plainText(html){
   const holder=document.createElement('div');
   holder.innerHTML=html||'';
@@ -820,7 +1228,7 @@ function plainText(html){
 function formatMessageDate(value=new Date()){
   const date=value instanceof Date?value:new Date(value);
   const safe=Number.isNaN(date.getTime())?new Date():date;
-  return safe.toLocaleString('es-PE',{day:'2-digit',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
+  return safe.toLocaleString('es-PE',{day:'2-digit',month:'short',hour:'numeric',minute:'2-digit'});
 }
 
 let toastTimer=null;
@@ -831,9 +1239,8 @@ function showToast(message){
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2200);
 }
 
-/* ===== MENSAJES DE NYXBY: LOGO + FECHA/HORA + BOTONES ===== */
+/* ===== MENSAJES DE NYXBY ===== */
 const AI_AVATAR='<span class="ai-avatar" aria-hidden="true"><svg viewBox="0 0 200 200"><use href="#nyxby-logo"/></svg></span>';
-
 const ICON_COPY='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg>';
 const ICON_PLAY='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4Z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
 const ICON_STOP='<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>';
@@ -857,8 +1264,8 @@ function addMessageActions(bubble){
   const actions=document.createElement('div');
   actions.className='message-actions';
   actions.innerHTML=
-    '<button class="message-action" onclick="copyAIMessage(this)" aria-label="Copiar respuesta" title="Copiar">'+ICON_COPY+'</button>'+
-    '<button class="message-action" onclick="speakAIMessage(this)" aria-label="Reproducir respuesta" title="Reproducir">'+ICON_PLAY+'</button>';
+    '<button type="button" class="message-action" onclick="copyAIMessage(this)" aria-label="Copiar respuesta" title="Copiar">'+ICON_COPY+'</button>'+
+    '<button type="button" class="message-action" onclick="speakAIMessage(this)" aria-label="Reproducir respuesta" title="Reproducir">'+ICON_PLAY+'</button>';
   footer.appendChild(actions);
 }
 
@@ -917,20 +1324,19 @@ function speakAIMessage(btn){
   btn.setAttribute('aria-label','Detener lectura');
   btn.title='Detener';
   const u=new SpeechSynthesisUtterance(text);
-  u.lang='es-ES';u.rate=0.92;u.pitch=1;
+  u.lang='es-ES';u.rate=0.95;u.pitch=1;
   u.onend=u.onerror=()=>resetPlayButtons();
   speechSynthesis.speak(u);
 }
 
-/* ===== CHATS + CONTROLES DE DATOS ===== */
+/* ===== CHATS + HISTORIAL AVANZADO ===== */
 function getCurrentMessages(){
   return [...document.querySelectorAll('#chatMessages .chat-message')]
     .filter(el=>!el.querySelector('.thinking-dots'))
     .map(el=>{
       const clone=el.cloneNode(true);
       clone.querySelectorAll('.message-actions').forEach(x=>x.remove());
-      /* Las imágenes pesan mucho: no se guardan en el historial local */
-      clone.querySelectorAll('.chat-image').forEach(img=>{const n=document.createElement('span');n.className='file-chip';n.textContent='🖼 Imagen (no se guarda en el historial)';img.replaceWith(n)});
+      clone.querySelectorAll('.chat-image').forEach(img=>{const n=document.createElement('span');n.className='file-chip';n.textContent='🖼 Imagen';img.replaceWith(n)});
       return {
         type: el.classList.contains('chat-user') ? 'user' : 'ai',
         html: clone.innerHTML,
@@ -939,10 +1345,10 @@ function getCurrentMessages(){
     });
 }
 
-function getHistoryForAI(limit=10){
+function getHistoryForAI(limit=8){
   return getCurrentMessages().slice(-limit).map(m=>({
     role:m.type==='user'?'user':'assistant',
-    content:plainText(m.html).slice(0,2000)
+    content:plainText(m.html).slice(0,1500)
   })).filter(m=>m.content && !/^(No pude completar la solicitud|Respuesta detenida)/.test(m.content));
 }
 
@@ -954,8 +1360,16 @@ function saveCurrentChat(){
   const messages=getCurrentMessages();
   if(messages.length===0) return;
 
-  const title = plainText(messages.find(m=>m.type==='user')?.html).slice(0,40) || 'Nueva conversación';
-  const chatData={id:currentChatId, title, messages, updatedAt:new Date().toISOString()};
+  const existing = idx>=0 ? chats[idx] : {};
+  const title = existing.customTitle || plainText(messages.find(m=>m.type==='user')?.html).slice(0,42) || 'Nueva conversación';
+  const chatData={
+    id:currentChatId,
+    title,
+    customTitle: existing.customTitle || null,
+    pinned: Boolean(existing.pinned),
+    messages,
+    updatedAt:new Date().toISOString()
+  };
 
   if(idx>=0) chats[idx]=chatData;
   else chats.push(chatData);
@@ -968,6 +1382,7 @@ function startNewChat(){
   currentChatId = 'chat_'+Date.now();
   document.getElementById('chatMessages').innerHTML='';
   showEmpty(true);
+  renderSidebarHistory();
 }
 
 function loadChat(id){
@@ -995,34 +1410,79 @@ function loadChat(id){
   });
   box.scrollTop=box.scrollHeight;
   closeHistory();
+  renderSidebarHistory();
+}
+
+function getDateGroupLabel(isoDate){
+  const d = new Date(isoDate);
+  if(Number.isNaN(d.getTime())) return 'Anteriores';
+  const now = new Date();
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const startItem = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const diffDays = Math.round((startToday - startItem) / 86400000);
+  if(diffDays === 0) return 'Hoy';
+  if(diffDays === 1) return 'Ayer';
+  if(diffDays <= 7) return 'Últimos 7 días';
+  return 'Anteriores';
+}
+
+function buildGroupedHistoryHTML(chats, closeSide){
+  const sorted = [...chats].sort((a,b)=>{
+    if(Boolean(b.pinned) !== Boolean(a.pinned)) return b.pinned ? 1 : -1;
+    return new Date(b.updatedAt||0) - new Date(a.updatedAt||0);
+  });
+
+  const groups = {};
+  sorted.forEach(c=>{
+    const label = c.pinned ? '📌 Fijados' : getDateGroupLabel(c.updatedAt);
+    if(!groups[label]) groups[label] = [];
+    groups[label].push(c);
+  });
+
+  return Object.entries(groups).map(([groupName, items])=>`
+    <div class="history-group-label">${groupName}</div>
+    ${items.map(c=>{
+      const msgCount = (c.messages||[]).length;
+      const isCurrent = c.id === currentChatId ? ' active-chat' : '';
+      return `
+        <div class="history-item${isCurrent}">
+          <div class="info" onclick="loadChat('${c.id}'); ${closeSide?'closeSidebar();':''}">
+            <div class="history-item-top">
+              <b>${escapeHTML(c.title || 'Nueva conversación')}</b>
+            </div>
+            <div class="history-item-meta">
+              <span class="history-pill">${msgCount} msgs</span>
+              <span>${new Date(c.updatedAt).toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})}</span>
+            </div>
+          </div>
+          ${historyActionsHTML(c.id, c.pinned)}
+        </div>
+      `;
+    }).join('')}
+  `).join('');
 }
 
 function renderSidebarHistory(query=''){
   const list = document.getElementById('sidebarHistory');
-  /* Guarda la conversación actual antes de mostrar el historial */
+  const countEl = document.getElementById('sidebarCount');
   saveCurrentChat();
   const owner=activeHistoryOwner || getHistoryOwner();
   const normalized=String(query||'').trim().toLowerCase();
-  const chats = [...STORE.getChats(owner)].filter(c=>
-    !normalized || String(c.title||'').toLowerCase().includes(normalized)
-  ).sort((a,b)=>
-    new Date(b.updatedAt||0)-new Date(a.updatedAt||0)
+  const allChats = STORE.getChats(owner);
+  if(countEl) countEl.textContent = allChats.length;
+
+  const chats = allChats.filter(c=>
+    !normalized ||
+    String(c.title||'').toLowerCase().includes(normalized) ||
+    (c.messages||[]).some(m=>plainText(m.html).toLowerCase().includes(normalized))
   );
 
   if(chats.length === 0){
-    list.innerHTML = '<div class="sidebar-empty">Aún no tienes conversaciones</div>';
+    list.innerHTML = `<div class="sidebar-empty">${normalized?'Sin resultados para tu búsqueda':'Aún no tienes conversaciones'}</div>`;
     return;
   }
 
-  list.innerHTML = chats.map(c => `
-    <div class="history-item">
-      <div class="info" onclick="loadChat('${c.id}'); closeSidebar();">
-        <b>${escapeHTML(c.title || 'Nueva conversación')}</b>
-        <span>${new Date(c.updatedAt).toLocaleString('es-PE')}</span>
-      </div>
-      ${historyActionsHTML(c.id)}
-    </div>
-  `).join('');
+  list.innerHTML = buildGroupedHistoryHTML(chats, true);
 }
 
 function renderHistoryList(){
@@ -1030,26 +1490,33 @@ function renderHistoryList(){
   if(!list) return;
   saveCurrentChat();
   const owner=activeHistoryOwner || getHistoryOwner();
-  const chats=[...STORE.getChats(owner)].sort((a,b)=>new Date(b.updatedAt||0)-new Date(a.updatedAt||0));
-  list.innerHTML=chats.length ? chats.map(c=>`
-    <div class="history-item">
-      <div class="info" onclick="loadChat('${c.id}')">
-        <b>${escapeHTML(c.title||'Nueva conversación')}</b>
-        <span>${new Date(c.updatedAt).toLocaleString('es-PE')}</span>
-      </div>
-      ${historyActionsHTML(c.id)}
-    </div>`).join('') : '<p class="muted">Aún no tienes conversaciones.</p>';
+  const chats=STORE.getChats(owner);
+  list.innerHTML=chats.length ? buildGroupedHistoryHTML(chats, false) : '<p class="muted">Aún no tienes conversaciones.</p>';
 }
 
-function historyActionsHTML(id){
-  return `<button class="history-more-btn" onclick="toggleHistoryActions('${id}',event)" aria-label="Más opciones">•••</button>
+function historyActionsHTML(id, pinned){
+  return `<button type="button" class="history-more-btn" onclick="toggleHistoryActions('${id}',event)" aria-label="Más opciones">•••</button>
     <div class="history-actions-menu" id="historyActions-${id}">
-      <button class="history-action" onclick="shareChat('${id}',event)">↗ Compartir</button>
-      <button class="history-action" onclick="shareChatWhatsApp('${id}',event)">◉ WhatsApp</button>
-      <button class="history-action" onclick="copyChat('${id}',event)">⧉ Copiar conversación</button>
-      <button class="history-action" onclick="renameChat('${id}',event)">✎ Renombrar</button>
-      <button class="history-action danger" onclick="deleteChat('${id}',event)">⌫ Eliminar</button>
+      <button type="button" class="history-action" onclick="togglePinChat('${id}',event)">📌 ${pinned?'Desfijar':'Fijar arriba'}</button>
+      <button type="button" class="history-action" onclick="shareChat('${id}',event)">↗ Compartir</button>
+      <button type="button" class="history-action" onclick="shareChatWhatsApp('${id}',event)">◉ WhatsApp</button>
+      <button type="button" class="history-action" onclick="copyChat('${id}',event)">⧉ Copiar</button>
+      <button type="button" class="history-action" onclick="renameChat('${id}',event)">✎ Renombrar</button>
+      <button type="button" class="history-action danger" onclick="deleteChat('${id}',event)">⌫ Eliminar</button>
     </div>`;
+}
+
+function togglePinChat(id, event){
+  event.stopPropagation(); closeHistoryActions();
+  const owner=activeHistoryOwner || getHistoryOwner();
+  const chats=STORE.getChats(owner);
+  const chat=chats.find(c=>c.id===id);
+  if(!chat) return;
+  chat.pinned = !chat.pinned;
+  STORE.setChats(owner, chats);
+  renderSidebarHistory(document.getElementById('historySearch')?.value||'');
+  renderHistoryList();
+  showToast(chat.pinned ? 'Chat fijado arriba' : 'Chat desfijado');
 }
 
 function closeHistoryActions(){
@@ -1102,8 +1569,13 @@ function renameChat(id,event){
   const chats=STORE.getChats(owner);const chat=chats.find(item=>item.id===id);if(!chat) return;
   const title=prompt('Nuevo nombre para la conversación:',chat.title||'Nueva conversación');
   if(!title||!title.trim()) return;
-  chat.title=title.trim().slice(0,70);chat.updatedAt=new Date().toISOString();STORE.setChats(owner,chats);
-  renderSidebarHistory(document.getElementById('historySearch')?.value||'');renderHistoryList();showToast('Conversación renombrada');
+  chat.title=title.trim().slice(0,70);
+  chat.customTitle=chat.title;
+  chat.updatedAt=new Date().toISOString();
+  STORE.setChats(owner,chats);
+  renderSidebarHistory(document.getElementById('historySearch')?.value||'');
+  renderHistoryList();
+  showToast('Conversación renombrada');
 }
 
 function openHistory(){
@@ -1127,6 +1599,7 @@ function deleteChat(id, event){
 
   renderHistoryList();
   renderSidebarHistory();
+  showToast('Conversación eliminada');
 }
 
 function deleteAllChats(){
@@ -1138,6 +1611,7 @@ function deleteAllChats(){
   startNewChat();
   renderHistoryList();
   renderSidebarHistory();
+  showToast('Historial eliminado');
 }
 
 function closeHistory(){document.getElementById('historyOverlay').classList.remove('open')}
@@ -1164,7 +1638,7 @@ function toggleTheme(){
   const dark=document.body.classList.toggle('dark');
   applyThemeColor(dark);
   localStorage.setItem('dixzai_theme',dark?'dark':'light');
-  document.getElementById('themeBtn').textContent=dark?'☀ Modo claro':'◐ Modo oscuro';
+  triggerHaptic(10);
 }
 
 async function usePrompt(text){
@@ -1201,7 +1675,6 @@ function initializeChatSession(force=false){
 }
 
 /* ===== PLANES Y PAGOS ===== */
-let selectedPlan=null;
 function openPlans(){
   if(window.Capacitor?.isNativePlatform?.()){showToast('Los planes de pago estarán disponibles pronto');return}
   document.getElementById('plansOverlay').classList.add('open');
@@ -1209,9 +1682,10 @@ function openPlans(){
 function closePlans(){document.getElementById('plansOverlay').classList.remove('open')}
 function openCompany(){document.getElementById('companyOverlay').classList.add('open')}
 function closeCompany(){document.getElementById('companyOverlay').classList.remove('open')}
+
 async function selectPlan(plan){
   if(plan==='Free'){closePlans();return}
-  if(plan==='Enterprise'){closePlans();alert('Contacta a support@dixzai.com');return}
+  if(plan==='Enterprise'){closePlans();showToast('Contacta a support@nyxby.com');return}
 
   if(typeof window.isFirebaseLoggedIn!=='function'||!window.isFirebaseLoggedIn()){
     closePlans();openAuth();return;
@@ -1264,7 +1738,7 @@ function confirmPayment(){
   e.innerHTML='El pago ha sido rechazado.<br>Verifica los datos de tu tarjeta o intenta con otro método de pago.';
 }
 
-/* ===== TEXTO Y VOZ ===== */
+/* ===== LIMPIEZA DE TEXTO ===== */
 function cleanResponse(text){
   return String(text||'')
     .replace(/\*\*(.*?)\*\*/g,'$1')
@@ -1278,16 +1752,7 @@ function cleanResponse(text){
     .trim();
 }
 
-function speakText(text){
-  if(!window.speechSynthesis){alert('Tu navegador no soporta lectura de voz');return}
-  speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(text);
-  u.lang='es-ES';u.rate=0.92;u.pitch=1;
-  speechSynthesis.speak(u);
-}
-
-/* ===== CHAT ===== */
-/* Dirección del Worker de IA. Cuando despliegues el nuevo Worker, cambia solo esta línea. */
+/* ===== CHAT Y CONTROL DE LONGITUD PROFESIONAL ===== */
 const AI_ENDPOINT='https://dixzai-ai.adilsonsmithhq.workers.dev/';
 const messagesEl=document.getElementById('chatMessages');
 const emptyState=document.getElementById('emptyState');
@@ -1295,7 +1760,31 @@ const questionInput=document.getElementById('question');
 const filePreview=document.getElementById('filePreview');
 let pendingFiles=[];
 
-function showEmpty(s){emptyState.style.display=s?'flex':'none'}
+function showEmpty(s){
+  emptyState.style.display=s?'flex':'none';
+  messagesEl.classList.toggle('active',!s);
+}
+
+/* Detecta si el usuario pidió explícitamente una respuesta larga/extensa */
+function userWantsLongResponse(text){
+  return /\b(largo|extenso|detallado|detallada|profundiza|paso a paso completo|ensayo|todo sobre|ampl[ií]a|explica bien)\b/i.test(text);
+}
+
+function buildInstructionPrompt(rawQuestion){
+  const wantsLong = userWantsLongResponse(rawQuestion);
+  const style = getResponseStyle();
+
+  if(wantsLong){
+    return `${rawQuestion}\n\n[Instrucción de estilo: El usuario solicitó una explicación detallada. Responde de forma profesional, estructurada, clara y completa en español.]`;
+  }
+  if(style === 'direct'){
+    return `${rawQuestion}\n\n[Instrucción de estilo: Responde de forma profesional, ultra directa y resumida en máximo 2 o 3 oraciones claras, sin relleno ni introducciones largas.]`;
+  }
+  if(style === 'balanced'){
+    return `${rawQuestion}\n\n[Instrucción de estilo: Responde de manera profesional, limpia y bien resumida (máximo 2 párrafos cortos), sin texto de relleno.]`;
+  }
+  return `${rawQuestion}\n\n[Instrucción de estilo: Responde de manera profesional, limpia, directa y resumida (máximo 3 a 5 líneas claras). No escribas párrafos largos ni introducciones innecesarias a menos que el usuario lo pida.]`;
+}
 
 function handleFiles(input){
   const incoming=[...(input.files||[])];
@@ -1313,8 +1802,8 @@ function renderPreview(){
   filePreview.innerHTML='';
   pendingFiles.forEach((f,i)=>{
     const d=document.createElement('div');d.className='preview-item';
-    if(f.isImage) d.innerHTML=`<img src="${f.data}"><button class="remove" onclick="removeFile(${i})">×</button>`;
-    else d.innerHTML=`<div style="font-size:10px;padding:4px;word-break:break-all">${escapeHTML(f.name)}</div><button class="remove" onclick="removeFile(${i})">×</button>`;
+    if(f.isImage) d.innerHTML=`<img src="${f.data}"><button type="button" class="remove" onclick="removeFile(${i})">×</button>`;
+    else d.innerHTML=`<div style="font-size:10px;padding:4px;word-break:break-all">${escapeHTML(f.name)}</div><button type="button" class="remove" onclick="removeFile(${i})">×</button>`;
     filePreview.appendChild(d);
   });
 }
@@ -1335,7 +1824,8 @@ async function askAI(){
   if(isGenerating){requestController?.abort();return}
   const q=questionInput.value.trim();
   if(!q&&!pendingFiles.length) return;
-  /* Mensajes anteriores: así NyxBy entiende el contexto de la conversación */
+  triggerHaptic(12);
+
   const chatHistory=getHistoryForAI();
   showEmpty(false);
 
@@ -1346,16 +1836,17 @@ async function askAI(){
   });
   const userCreatedAt=new Date().toISOString();
   messagesEl.insertAdjacentHTML('beforeend',`<div class="chat-message chat-user" data-created-at="${userCreatedAt}">${userHTML}<span class="message-time">${formatMessageDate(userCreatedAt)}</span></div>`);
-  /* Guardado inmediato: el mensaje no se pierde aunque falle o tarde la respuesta. */
   saveCurrentChat();
 
   const hasImage=pendingFiles.some(f=>f.isImage);
   const hasDoc=pendingFiles.some(f=>!f.isImage);
-  let finalQ=q;
-  if(hasImage&&!q) finalQ='Analiza y describe detalladamente esta imagen.';
-  if(hasDoc&&!q) finalQ='Lee este documento y dame un resumen claro.';
-  if(hasImage&&q) finalQ=q+' Analiza también la imagen.';
-  if(hasDoc&&q) finalQ=q+' Analiza también el documento.';
+  let baseQ=q;
+  if(hasImage&&!q) baseQ='Analiza y describe de forma clara y resumida esta imagen.';
+  if(hasDoc&&!q) baseQ='Lee este documento y dame un resumen ejecutivo corto.';
+  if(hasImage&&q) baseQ=q+' Analiza también la imagen.';
+  if(hasDoc&&q) baseQ=q+' Analiza también el documento.';
+
+  const finalQ = imageCreatorMode ? baseQ : buildInstructionPrompt(baseQ);
 
   const filesToSend=[...pendingFiles];
   questionInput.value='';pendingFiles=[];filePreview.innerHTML='';
@@ -1399,7 +1890,11 @@ async function askAI(){
 }
 
 let currentMode='Fast';
-function toggleMode(){currentMode=currentMode==='Fast'?'Think':'Fast';document.getElementById('modeBtn').textContent=currentMode+' ▾'}
+function toggleMode(){
+  currentMode=currentMode==='Fast'?'Think':'Fast';
+  document.getElementById('modeBtn').textContent=currentMode+' ▾';
+  triggerHaptic(10);
+}
 let recognition=null;
 function toggleAttachMenu(){
   const menu = document.getElementById('attachMenu');
@@ -1410,7 +1905,6 @@ let imageCreatorMode = false;
 
 function openImageCreator(){
   imageCreatorMode = true;
-
   const menu = document.getElementById('attachMenu');
   const question = document.getElementById('question');
   const sendBtn = document.querySelector('.send-btn');
@@ -1440,9 +1934,12 @@ function openCameraPicker(){
   if(menu) menu.classList.remove('open');
 }
 function toggleVoice(){
+  if(localStorage.getItem('nyx_dictation')==='false'){
+    showToast('Activa el dictado en Configuración');return;
+  }
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   const btn=document.getElementById('micBtn');
-  if(!SR){alert('Reconocimiento de voz no disponible');return}
+  if(!SR){showToast('Reconocimiento de voz no disponible');return}
   if(recognition){recognition.stop();recognition=null;btn.classList.remove('listening');return}
   recognition=new SR();recognition.lang='es-ES';recognition.interimResults=true;recognition.continuous=false;
   btn.classList.add('listening');
@@ -1459,8 +1956,6 @@ initializeQuickPrompts();
 if(localStorage.getItem('dixzai_theme')==='dark'){
   document.body.classList.add('dark');
   applyThemeColor(true);
-  const themeBtn=document.getElementById('themeBtn');
-  if(themeBtn) themeBtn.textContent='☀ Modo claro';
 }
 function updateNetworkStatus(){
   document.body.classList.toggle('offline',!navigator.onLine);
@@ -1482,8 +1977,6 @@ document.addEventListener('click',event=>{
   if(!event.target.closest('.attach-menu,.plus-btn')) document.getElementById('attachMenu')?.classList.remove('open');
 });
 initializeChatSession(true);
-/* Firebase termina de restaurar la sesión de forma asíncrona. Si cambia el
-   usuario, se carga automáticamente el historial correcto de esa cuenta. */
 setTimeout(()=>initializeChatSession(),900);
 setTimeout(()=>initializeChatSession(),2200);
 window.addEventListener('dixzai-auth-changed',()=>{
@@ -1491,6 +1984,10 @@ window.addEventListener('dixzai-auth-changed',()=>{
   initializeChatSession(true);
 });
 window.addEventListener('beforeunload', saveCurrentChat);
+
+if(localStorage.getItem('nyx_voice_start')==='true'){
+  setTimeout(()=>toggleVoice(),600);
+}
 </script>
 
 <script type="module" src="./js/firebase-auth.js"></script>
