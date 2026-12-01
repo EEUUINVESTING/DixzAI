@@ -2019,19 +2019,25 @@ function userWantsLongResponse(text){
 }
 
 function buildInstructionPrompt(rawQuestion){
-  const wantsLong = userWantsLongResponse(rawQuestion);
+  const q = String(rawQuestion || '').trim();
+  // Saludos y mensajes muy cortos → sin instrucción extra (más rápido y menos errores)
+  if(q.length <= 25 && /^(hola|buenas|buenos días|buenas tardes|buenas noches|hey|hi|hello|qué tal|que tal|saludos)[\s!?.¡¿]*$/i.test(q)){
+    return q;
+  }
+
+  const wantsLong = userWantsLongResponse(q);
   const style = getResponseStyle();
 
   if(wantsLong){
-    return `${rawQuestion}\n\n[Instrucción de estilo: El usuario solicitó una explicación detallada. Responde de forma profesional, estructurada, clara y completa en español.]`;
+    return `${q}\n\n[Instrucción de estilo: El usuario solicitó una explicación detallada. Responde de forma profesional, estructurada, clara y completa en español.]`;
   }
   if(style === 'direct'){
-    return `${rawQuestion}\n\n[Instrucción de estilo: Responde de forma profesional, ultra directa y resumida en máximo 2 o 3 oraciones claras, sin relleno ni introducciones largas.]`;
+    return `${q}\n\n[Instrucción de estilo: Responde de forma profesional, ultra directa y resumida en máximo 2 o 3 oraciones claras, sin relleno ni introducciones largas.]`;
   }
   if(style === 'balanced'){
-    return `${rawQuestion}\n\n[Instrucción de estilo: Responde de manera profesional, limpia y bien resumida (máximo 2 párrafos cortos), sin texto de relleno.]`;
+    return `${q}\n\n[Instrucción de estilo: Responde de manera profesional, limpia y bien resumida (máximo 2 párrafos cortos), sin texto de relleno.]`;
   }
-  return `${rawQuestion}\n\n[Instrucción de estilo: Responde de manera profesional, limpia, directa y resumida (máximo 3 a 5 líneas claras). No escribas párrafos largos ni introducciones innecesarias a menos que el usuario lo pida.]`;
+  return `${q}\n\n[Instrucción de estilo: Responde de manera profesional, limpia, directa y resumida (máximo 3 a 5 líneas claras). No escribas párrafos largos ni introducciones innecesarias a menos que el usuario lo pida.]`;
 }
 
 function handleFiles(input){
@@ -2106,34 +2112,94 @@ async function askAI(){
 
   requestController=new AbortController();
   setGenerating(true);
+
+  const payload={
+    q:finalQ,
+    mode:currentMode.toLowerCase(),
+    history:chatHistory,
+    task:imageCreatorMode?'image':'chat',
+    files:filesToSend.map(f=>({name:f.name,type:f.type,data:f.data}))
+  };
+
+  async function doRequest(attempt=1){
+    try{
+      const res=await fetch(AI_ENDPOINT,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(payload),
+        signal:requestController.signal
+      });
+
+      const rawText = await res.text();
+      let data = {};
+      try{ data = rawText ? JSON.parse(rawText) : {}; }catch{}
+
+      if(res.status === 429 || (data.error && /rate|quota|limit|saturad|consultar Gemini/i.test(String(data.error)))){
+        if(attempt < 2){
+          // Reintento automático después de un pequeño delay
+          await new Promise(r => setTimeout(r, 1400));
+          return doRequest(attempt + 1);
+        }
+        throw new Error('rate_limit');
+      }
+
+      if(!res.ok){
+        throw new Error(data.error || data.message || ('HTTP '+res.status));
+      }
+
+      if(data.error && !data.answer){
+        throw new Error(data.error);
+      }
+
+      return data;
+    }catch(err){
+      if(err.name === 'AbortError') throw err;
+      if(attempt < 2 && navigator.onLine){
+        await new Promise(r => setTimeout(r, 1200));
+        return doRequest(attempt + 1);
+      }
+      throw err;
+    }
+  }
+
   try{
-    const payload={
-      q:finalQ,
-      mode:currentMode.toLowerCase(),
-      history:chatHistory,
-      task:imageCreatorMode?'image':'chat',
-      files:filesToSend.map(f=>({name:f.name,type:f.type,data:f.data}))
-    };
-    const res=await fetch(AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:requestController.signal});
-    if(!res.ok) throw new Error('HTTP '+res.status);
-    const data=await res.json();
+    const data = await doRequest(1);
     document.getElementById(tid)?.remove();
-    const answer=cleanResponse(data.answer||'He recibido el archivo. ¿Qué te gustaría saber?');
-    let answerHTML=escapeHTML(answer).replace(/\n/g,'<br>');
-    if(typeof data.image==='string' && /^(data:image\/|https:\/\/)/.test(data.image)){
-      answerHTML+=`<img class="chat-image gen-image" src="${escapeHTML(data.image)}" alt="Imagen creada por NyxBy">`;
+    const answer = cleanResponse(data.answer || 'He recibido el archivo. ¿Qué te gustaría saber?');
+    let answerHTML = escapeHTML(answer).replace(/\n/g,'<br>');
+    if(typeof data.image === 'string' && /^(data:image\/|https:\/\/)/.test(data.image)){
+      answerHTML += `<img class="chat-image gen-image" src="${escapeHTML(data.image)}" alt="Imagen creada por NyxBy">`;
     }
     createAIRow(answerHTML, new Date().toISOString());
-    if(imageCreatorMode){imageCreatorMode=false;document.querySelector('.send-btn')?.classList.remove('image-mode');questionInput.placeholder='¿En qué puedo ayudarte hoy?'}
+    if(imageCreatorMode){
+      imageCreatorMode = false;
+      document.querySelector('.send-btn')?.classList.remove('image-mode');
+      questionInput.placeholder = '¿En qué puedo ayudarte hoy?';
+    }
   }catch(e){
     document.getElementById(tid)?.remove();
-    const fallback=e.name==='AbortError'?'Respuesta detenida.':('No pude completar la solicitud. '+(navigator.onLine?'Inténtalo nuevamente.':'Comprueba tu conexión a internet.'));
+    let fallback;
+    if(e.name === 'AbortError'){
+      fallback = 'Respuesta detenida.';
+    }else if(e.message === 'rate_limit' || /rate|quota|limit|saturad/i.test(String(e.message))){
+      // Fallback local amigable para saludos cuando el servicio está saturado
+      const lastUserMsg = (q || '').trim().toLowerCase();
+      if(/^(hola|buenas|buenos días|buenas tardes|buenas noches|hey|hi|hello|qué tal|que tal|saludos)[\s!?.¡¿]*$/i.test(lastUserMsg)){
+        fallback = '¡Hola! 👋 ¿En qué puedo ayudarte hoy?';
+      }else{
+        fallback = 'El servicio está un poco saturado en este momento. Espera unos segundos e inténtalo de nuevo.';
+      }
+    }else if(!navigator.onLine){
+      fallback = 'Estás sin conexión. Comprueba tu internet e inténtalo de nuevo.';
+    }else{
+      fallback = 'No pude completar la solicitud en este momento. Inténtalo nuevamente en unos segundos.';
+    }
     createAIRow(escapeHTML(fallback), new Date().toISOString());
   }finally{
-    requestController=null;
+    requestController = null;
     setGenerating(false);
   }
-  messagesEl.scrollTop=messagesEl.scrollHeight;
+  messagesEl.scrollTop = messagesEl.scrollHeight;
   saveCurrentChat();
 }
 
