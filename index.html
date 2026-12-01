@@ -432,19 +432,21 @@ body.offline .network-status{display:inline-flex}
   box-shadow:0 6px 18px rgba(15,23,42,.05),inset 0 1.5px 1px #fff;
   margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;
   transition:transform .14s ease,border-color .15s ease,box-shadow .15s ease;
+  overflow:visible;z-index:1;
 }
 .history-item:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(15,23,42,.08),inset 0 1.5px 1px #fff}
 .history-item.active-chat{
   border-color:rgba(29,185,84,.45);
   background:linear-gradient(145deg,rgba(240,255,245,.96),rgba(224,249,233,.88));
 }
+.history-item.menu-open{z-index:50;}
 .history-item .info{flex:1;min-width:0;cursor:pointer}
 .history-item-top{display:flex;align-items:center;gap:6px}
 .history-pin-dot{width:6px;height:6px;border-radius:50%;background:var(--green-strong);flex-shrink:0}
 .history-item b{display:block;font-size:13.5px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .history-item-meta{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:11px;color:var(--muted)}
 .history-pill{padding:2px 7px;border-radius:99px;background:rgba(15,23,42,.05);font-size:10px;font-weight:700;color:#4b5563}
-.history-quick-btns{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.history-quick-btns{display:flex;align-items:center;gap:5px;flex-shrink:0;position:relative}
 .history-wa-btn{
   width:30px;height:30px;min-width:30px;border:1px solid rgba(37,211,102,.25);border-radius:50%;
   background:linear-gradient(145deg,rgba(37,211,102,.14),rgba(37,211,102,.06));
@@ -466,9 +468,9 @@ body.offline .network-status{display:inline-flex}
 }
 .history-more-btn:hover{background:#fff}
 .history-actions-menu{
-  position:absolute;right:8px;top:44px;z-index:1200;width:205px;padding:6px;
+  position:absolute;right:0;top:calc(100% + 6px);z-index:1300;width:210px;padding:6px;
   border:1px solid rgba(255,255,255,.95);border-radius:18px;
-  background:rgba(255,255,255,.95);box-shadow:0 16px 42px rgba(15,23,42,.18);
+  background:rgba(255,255,255,.98);box-shadow:0 16px 42px rgba(15,23,42,.22);
   backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);display:none;
 }
 .history-actions-menu.open{display:block}
@@ -527,7 +529,7 @@ body.offline .network-status{display:inline-flex}
 .sidebar-header-row{display:flex;align-items:center;justify-content:space-between;margin:16px 6px 4px}
 .sidebar-title{color:#7c808a;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px}
 .sidebar-count{font-size:11px;font-weight:700;color:var(--muted);background:rgba(0,0,0,.05);padding:2px 8px;border-radius:99px}
-.sidebar-history{flex:1;min-height:0;overflow-y:auto;padding-right:2px}
+.sidebar-history{flex:1;min-height:0;overflow-y:auto;overflow-x:visible;padding-right:2px}
 .sidebar-empty{padding:22px 8px;color:#9ca0aa;font-size:13px;text-align:center}
 .sidebar-footer{border-top:1px solid rgba(0,0,0,.06);padding-top:10px;margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sidebar-tool{
@@ -635,6 +637,7 @@ body.dark .close-btn,body.dark .plan-btn.outline{background:#18181c;color:var(--
 body.dark .auth-form input,body.dark .card-form input{background:#121215;border-color:rgba(255,255,255,.14);color:var(--text)}
 body.dark .history-more-btn,body.dark .history-actions-menu{background:#16161a;border-color:rgba(255,255,255,.14);color:#f5f5f7}
 body.dark .history-action{color:#ececef}
+body.dark .history-item.menu-open{z-index:50}
 body.dark .toast{background:rgba(28,28,32,.92);border:1px solid rgba(255,255,255,.14)}
 </style>
 </head>
@@ -922,12 +925,12 @@ body.dark .toast{background:rgba(28,28,32,.92);border:1px solid rgba(255,255,255
         </span>
         <label class="ios-switch"><input type="checkbox" id="cfgNotif" checked onchange="savePref('nyx_notif',this.checked)"><span class="ios-slider"></span></label>
       </div>
-      <button type="button" class="cfg-row" data-cfg-label="idioma de la aplicacion español" onclick="showToast('Idioma actual: Español (Perú)')">
+      <button type="button" class="cfg-row" data-cfg-label="idioma de la aplicacion español english portugues frances" onclick="cycleAppLanguage()">
         <span class="cfg-row-left">
           <span class="cfg-row-ico"><svg class="ui-ico-sm" aria-hidden="true"><use href="#ico-globe"/></svg></span>
           <span>Idioma de la aplicación</span>
         </span>
-        <span class="cfg-row-right"><span>español</span> <svg class="ui-ico-sm" aria-hidden="true"><use href="#ico-chev"/></svg></span>
+        <span class="cfg-row-right"><span id="cfgLangLabel">Español (Perú)</span> <svg class="ui-ico-sm" aria-hidden="true"><use href="#ico-chev"/></svg></span>
       </button>
     </div>
 
@@ -1133,20 +1136,20 @@ body.dark .toast{background:rgba(28,28,32,.92);border:1px solid rgba(255,255,255
     <div class="info-card"><b>Valores</b><span>Innovación, privacidad, transparencia, excelencia técnica y accesibilidad global.</span></div>
     <h2 style="font-size:17px;margin:20px 0 10px">Equipo directivo y técnico</h2>
     <div class="team-grid">
-      <div class="person"><b>Adilson Smith</b><span>CEO & Fundador · 21 años</span></div>
-      <div class="person"><b>Ale Michelle Ce</b><span>Co-Fundadora · 27 años</span></div>
-      <div class="person"><b>Jeff Padilla F</b><span>Ingeniero Principal · 34 años</span></div>
-      <div class="person"><b>Torine Soe</b><span>Desarrolladora · 25 años</span></div>
-      <div class="person"><b>Alex Asla</b><span>Desarrollador · 36 años</span></div>
-      <div class="person"><b>Anngheli Dannae</b><span>Presidenta de DixzAI · 24 años</span></div>
-      <div class="person"><b>Amelia Brown</b><span>Arquitecta de sistemas · 26 años</span></div>
-      <div class="person"><b>Sofia Nakamura</b><span>Jefe de investigación de inteligencia artificial · 31 años</span></div>
-      <div class="person"><b>Lucas Ferreira</b><span>Ingeniero principal backend · 29 años</span></div>
-      <div class="person"><b>Emma Johansson</b><span>Ingeniero principal backend · 28 años</span></div>
-      <div class="person"><b>Raj Patel</b><span>Ingeniero ML · 33 años</span></div>
-      <div class="person"><b>Camila Dubois</b><span>Líder de seguridad · 30 años</span></div>
-      <div class="person"><b>Mar Ross</b><span>Ingeniero DevOps · 32 años</span></div>
-      <div class="person"><b>Aisha Khan</b><span>Científica de datos · 27 años</span></div>
+      <div class="person"><b>Adilson Smith 🇵🇪</b><span>CEO & Fundador · 21 años · Perú</span></div>
+      <div class="person"><b>Ale Michelle Ce 🇺🇸</b><span>Co-Fundadora · 27 años · Estados Unidos</span></div>
+      <div class="person"><b>Jeff Padilla F 🇺🇸</b><span>Ingeniero Principal · 34 años · Estados Unidos</span></div>
+      <div class="person"><b>Torine Soe 🇺🇸</b><span>Desarrolladora · 25 años · Estados Unidos</span></div>
+      <div class="person"><b>Alex Asla 🇺🇸</b><span>Desarrollador · 36 años · Estados Unidos</span></div>
+      <div class="person"><b>Anngheli Dannae 🇵🇪</b><span>Presidenta de DixzAI · 24 años · Perú</span></div>
+      <div class="person"><b>Amelia Brown 🇺🇸</b><span>Arquitecta de sistemas · 26 años · Estados Unidos</span></div>
+      <div class="person"><b>Sofia Nakamura 🇯🇵</b><span>Jefe de investigación de IA · 31 años · Japón</span></div>
+      <div class="person"><b>Lucas Ferreira 🇧🇷</b><span>Ingeniero principal backend · 29 años · Brasil</span></div>
+      <div class="person"><b>Emma Johansson 🇸🇪</b><span>Ingeniera principal backend · 28 años · Suecia</span></div>
+      <div class="person"><b>Raj Patel 🇺🇸</b><span>Ingeniero ML · 33 años · Estados Unidos</span></div>
+      <div class="person"><b>Camila Dubois 🇫🇷</b><span>Líder de seguridad · 30 años · Francia</span></div>
+      <div class="person"><b>Mar Ross 🇺🇸</b><span>Ingeniero DevOps · 32 años · Estados Unidos</span></div>
+      <div class="person"><b>Aisha Khan 🇬🇧</b><span>Científica de datos · 27 años · Reino Unido</span></div>
     </div>
     <button type="button" class="close-btn" onclick="closeCompany()">Cerrar</button>
   </div>
@@ -1360,6 +1363,9 @@ function updateSettingsUI(){
   const styleLbl = document.getElementById('cfgStyleLabel');
   if(styleLbl) styleLbl.textContent = getResponseStyleLabel();
 
+  const langLbl = document.getElementById('cfgLangLabel');
+  if(langLbl) langLbl.textContent = getAppLanguageLabel();
+
   const owner = activeHistoryOwner || getHistoryOwner();
   const chats = STORE.getChats(owner);
   const countEl = document.getElementById('cfgChatsCount');
@@ -1406,6 +1412,32 @@ function cycleResponseStyle(){
   localStorage.setItem('nyx_resp_style', next.id);
   updateSettingsUI();
   showToast('Estilo: ' + next.label);
+}
+
+/* Idioma de la aplicación */
+const APP_LANGUAGES = [
+  {id:'es-PE', label:'Español (Perú)', flag:'🇵🇪'},
+  {id:'en-US', label:'English (US)', flag:'🇺🇸'},
+  {id:'pt-BR', label:'Português (Brasil)', flag:'🇧🇷'},
+  {id:'fr-FR', label:'Français', flag:'🇫🇷'},
+  {id:'es-ES', label:'Español (España)', flag:'🇪🇸'},
+  {id:'en-GB', label:'English (UK)', flag:'🇬🇧'}
+];
+function getAppLanguage(){
+  return localStorage.getItem('nyx_app_lang') || 'es-PE';
+}
+function getAppLanguageLabel(){
+  const cur = getAppLanguage();
+  const lang = APP_LANGUAGES.find(l=>l.id===cur) || APP_LANGUAGES[0];
+  return lang.flag + ' ' + lang.label;
+}
+function cycleAppLanguage(){
+  const idx = APP_LANGUAGES.findIndex(l=>l.id===getAppLanguage());
+  const next = APP_LANGUAGES[(idx+1) % APP_LANGUAGES.length];
+  localStorage.setItem('nyx_app_lang', next.id);
+  updateSettingsUI();
+  showToast('Idioma: ' + next.label);
+  // Nota: el cambio de idioma de UI completa se aplicará en próximas versiones
 }
 
 /* ===== UTILIDADES ===== */
@@ -1732,14 +1764,19 @@ function togglePinChat(id, event){
 
 function closeHistoryActions(){
   document.querySelectorAll('.history-actions-menu.open').forEach(menu=>menu.classList.remove('open'));
+  document.querySelectorAll('.history-item.menu-open').forEach(item=>item.classList.remove('menu-open'));
 }
 
 function toggleHistoryActions(id,event){
   event.stopPropagation();
   const menu=document.getElementById('historyActions-'+id);
+  const item = menu?.closest('.history-item');
   const wasOpen=menu?.classList.contains('open');
   closeHistoryActions();
-  if(menu&&!wasOpen) menu.classList.add('open');
+  if(menu&&!wasOpen){
+    menu.classList.add('open');
+    if(item) item.classList.add('menu-open');
+  }
 }
 
 function getChatShareData(id){
